@@ -1,0 +1,5 @@
+# Todos os buscadores podem ler o site inteiro
+User-agent: *
+Allow: /
+
+Sitemap: https://dialetra.netlify.app/sitemap.xml

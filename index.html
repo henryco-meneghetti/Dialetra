@@ -1,17 +1,82 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="description" content="Dialetra: jogo de palavras em português. Descubra palavras de 5 letras no desafio diário, no Dueto e no Quarteto.">
+    <title>Dialetra: jogo de palavras do dia, Dueto e Quarteto</title>
+    <meta name="description" content="Descubra a palavra de 5 letras do dia ou jogue sem limite no modo livre. Solo, Dueto e Quarteto, grátis no celular e no computador, como o Termo.">
     <meta name="theme-color" content="#070814">
-    <meta property="og:title" content="Dialetra">
-    <meta property="og:description" content="Jogo de palavras em português. Descubra palavras de 5 letras no desafio diário, no Dueto e no Quarteto.">
-    <meta property="og:image" content="https://dialetra.netlify.app/docs/banner.png">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316a34a'/%3E%3Ctext x='32' y='45' font-family='Arial' font-weight='700' font-size='38' text-anchor='middle' fill='white'%3ED%3C/text%3E%3C/svg%3E">
+    <link rel="canonical" href="https://dialetra.netlify.app/">
 
-    <title>Dialetra</title>
+    <!-- Ícones: aba do navegador, resultados do Google e tela inicial do celular -->
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" href="img/favicon-48.png" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+
+    <!-- Pré-visualização ao compartilhar o link (WhatsApp, Discord, LinkedIn, X) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Dialetra">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:url" content="https://dialetra.netlify.app/">
+    <meta property="og:title" content="Dialetra: jogo de palavras do dia, Dueto e Quarteto">
+    <meta property="og:description" content="Descubra a palavra de 5 letras do dia ou jogue sem limite no modo livre. Solo, Dueto e Quarteto, grátis no celular e no computador, como o Termo.">
+    <meta property="og:image" content="https://dialetra.netlify.app/img/compartilhar.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Peças coloridas formando DIALETRA sobre um céu de fim de tarde">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Dialetra: jogo de palavras do dia, Dueto e Quarteto">
+    <meta name="twitter:description" content="Descubra a palavra de 5 letras do dia ou jogue sem limite no modo livre. Solo, Dueto e Quarteto, grátis no celular e no computador, como o Termo.">
+    <meta name="twitter:image" content="https://dialetra.netlify.app/img/compartilhar.png">
+
+    <!-- Dados estruturados: dizem ao Google que a página é um jogo grátis em português -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "@id": "https://dialetra.netlify.app/#site",
+                "url": "https://dialetra.netlify.app/",
+                "name": "Dialetra",
+                "inLanguage": "pt-BR"
+            },
+            {
+                "@type": [
+                    "VideoGame",
+                    "WebApplication"
+                ],
+                "@id": "https://dialetra.netlify.app/#jogo",
+                "name": "Dialetra",
+                "url": "https://dialetra.netlify.app/",
+                "description": "Descubra a palavra de 5 letras do dia ou jogue sem limite no modo livre. Solo, Dueto e Quarteto, grátis no celular e no computador, como o Termo.",
+                "inLanguage": "pt-BR",
+                "genre": [
+                    "Jogo de palavras",
+                    "Quebra-cabeça"
+                ],
+                "playMode": "SinglePlayer",
+                "gamePlatform": "Navegador",
+                "applicationCategory": "GameApplication",
+                "operatingSystem": "Qualquer navegador",
+                "isAccessibleForFree": true,
+                "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "BRL"
+                },
+                "image": "https://dialetra.netlify.app/img/compartilhar.png",
+                "author": {
+                    "@type": "Person",
+                    "name": "Henryco Meneghetti",
+                    "url": "https://www.linkedin.com/in/henryco-meneghetti-1659b035b/"
+                }
+            }
+        ]
+    }
+    </script>
     <link rel="stylesheet" href="css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
