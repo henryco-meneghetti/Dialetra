@@ -182,6 +182,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const tocarAcerto = () => tocar([523, 659, 784, 1047], 0.12, 0.08, "triangle");
     const tocarErro = () => tocar([220, 180], 0.12, 0.05, "sawtooth");
 
+    // Vibração no celular (Android), ligada e desligada junto com o som
+    function vibrar(padrao) {
+        if (!somLigado || !navigator.vibrate) return;
+        try {
+            navigator.vibrate(padrao);
+        } catch (e) {
+            // Sem suporte: segue sem vibrar
+        }
+    }
+
     // ---------------- MODAIS ---------------- //
 
     const modalFim = document.getElementById("fimJogoModal");
@@ -519,7 +529,11 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        if (descobriuAlguma && !restaurando) tocarParcial();
+        if (descobriuAlguma && !restaurando) {
+            tocarParcial();
+            vibrar(25);
+            if (window.ceuDialetra) window.ceuDialetra.estrelaCadente();
+        }
         linhaAtual++;
         colunaAtual = 0;
         rascunho = new Array(TAMANHO).fill("");
@@ -564,8 +578,13 @@ document.addEventListener("DOMContentLoaded", () => {
         if (restaurando) return;
 
         const esta = partida;
-        if (venceu) tocarAcerto();
-        else tocarErro();
+        if (venceu) {
+            tocarAcerto();
+            vibrar([30, 60, 30]);
+            if (window.ceuDialetra) window.ceuDialetra.chuva();
+        } else {
+            tocarErro();
+        }
         const espera = venceu ? (reduzirMovimento ? 300 : 1300) : 500;
         setTimeout(() => { if (esta === partida) mostrarFimJogo(); }, espera);
     }
@@ -753,6 +772,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function tremerLinha() {
         abertos().forEach(t => reiniciarAnimacao(tabuleiros[t].linhas[linhaAtual], "tremendo"));
+        vibrar(40);
     }
 
     function reiniciarAnimacao(elemento, classe) {
