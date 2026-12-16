@@ -233,6 +233,66 @@ document.addEventListener("DOMContentLoaded", () => {
         abrirModal(modalComoJogar);
     }
 
+    // ---------------- PROTEÇÃO DE DESEMPENHO ---------------- //
+    // Se o aparelho não estiver dando conta dos efeitos (o jogo caindo para menos de 25 quadros
+    // por segundo), eles são aliviados em silêncio, em dois níveis:
+    //   1. tira o brilho desfocado em volta das peças, o efeito mais caro;
+    //   2. se ainda não bastar, o céu para de piscar e saem o feixe de luz e as sombras das letras.
+    // Em aparelhos normais nada muda. O nível fica guardado por uma semana, para a próxima visita
+    // já começar leve, e depois o jogo testa de novo.
+
+    const NIVEL_MAXIMO = 2;
+    const UMA_SEMANA = 7 * 24 * 60 * 60 * 1000;
+    let nivelEconomia = 0;
+
+    function aplicarEconomia() {
+        const html = document.documentElement;
+        html.classList.toggle("economia-1", nivelEconomia >= 1);
+        html.classList.toggle("economia-2", nivelEconomia >= 2);
+        if (window.ceuDialetra) window.ceuDialetra.economizar(nivelEconomia >= 2);
+    }
+
+    const economiaSalva = lerLocal("dialetraEconomia", null);
+    if (economiaSalva && economiaSalva.ate > Date.now() && economiaSalva.nivel > 0) {
+        nivelEconomia = Math.min(NIVEL_MAXIMO, economiaSalva.nivel);
+        aplicarEconomia();
+    }
+
+    // Mede o tempo entre quadros em janelas de 1,5 segundo. Se mais de 30% dos quadros
+    // demorarem mais de 40 ms, sobe um nível e espera 3 segundos antes de medir de novo.
+    // Telas travadas em 30 quadros por segundo (33 ms) não contam como lentas.
+    function vigiarDesempenho() {
+        let ultimo = 0;
+        let inicioJanela = 0;
+        let quadros = 0;
+        let lentos = 0;
+        let pausaAte = 0;
+        const medir = agora => {
+            if (nivelEconomia >= NIVEL_MAXIMO) return;
+            const intervalo = ultimo ? agora - ultimo : 0;
+            ultimo = agora;
+            // Pausas longas (aba escondida, janela minimizada) não contam
+            if (agora > pausaAte && intervalo > 0 && intervalo < 500 && !document.hidden) {
+                if (!quadros) inicioJanela = agora;
+                quadros++;
+                if (intervalo > 40) lentos++;
+                if (agora - inicioJanela >= 1500 && quadros >= 10) {
+                    if (lentos / quadros > 0.3) {
+                        nivelEconomia++;
+                        salvarLocal("dialetraEconomia", { nivel: nivelEconomia, ate: Date.now() + UMA_SEMANA });
+                        aplicarEconomia();
+                        pausaAte = agora + 3000;
+                    }
+                    quadros = 0;
+                    lentos = 0;
+                }
+            }
+            requestAnimationFrame(medir);
+        };
+        requestAnimationFrame(medir);
+    }
+    setTimeout(vigiarDesempenho, 3000);
+
     // ---------------- TIPO, MODO E DIFICULDADE ---------------- //
 
     botoesTipo.forEach(botao => {
