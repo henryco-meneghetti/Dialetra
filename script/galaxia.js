@@ -13,21 +13,30 @@
     // onde a lua crescente tem o lado iluminado à esquerda
     const HEMISFERIO_SUL = true;
 
-    // Camada por cima do jogo, usada só durante a constelação e o buraco negro
+    // Camada por cima do jogo, usada só durante a constelação e o buraco negro.
+    // Fica escondida no resto do tempo, para o navegador não ter uma tela a mais para juntar.
     const camada = document.createElement("canvas");
     camada.id = "constelacaoCanvas";
     camada.setAttribute("aria-hidden", "true");
+    camada.hidden = true;
     document.body.appendChild(camada);
     const ctxCamada = camada.getContext("2d");
 
-    // Partes do fundo que só mudam a cada minuto ficam desenhadas em telas separadas:
-    // "fundo" (degradê, nebulosa, sol e lua) e "frente" (montanhas e grão)
+    // O que só muda a cada minuto fica pronto em telas fora da página: o "fundo" (degradê,
+    // nebulosa, sol e lua) e a "frente" (montanhas e grão). A cada quadro, a tela visível só
+    // junta o fundo, as estrelas já desenhadas e a frente, o que custa pouco.
     const fundo = document.createElement("canvas");
     const frente = document.createElement("canvas");
+
+    // Resolução do céu: no máximo 1,5x, mesmo em celulares com tela de densidade 3,
+    // o que deixa o desenho até 4 vezes mais leve sem diferença visível num degradê.
+    let escala = 1;
+    let escalaCamada = 1; // constelação e buraco negro, que têm letras
+
     let largura = 0;
     let altura = 0;
-    let escala = 1;
     let estrelas = [];
+    let gruposDeEstrelas = []; // estrelas já desenhadas, em grupos que piscam juntos
     let cadentes = [];
     let especiais = [];     // estrelas do seu céu: { x, y, fase, registro, chegada }
     let animacoes = [];     // constelações e buraco negro acontecendo agora
@@ -99,16 +108,21 @@
     // ---------------- TAMANHO DA TELA ---------------- //
 
     function redimensionar() {
-        escala = Math.min(window.devicePixelRatio || 1, 2);
+        const densidade = window.devicePixelRatio || 1;
+        escala = Math.min(densidade, 1.5);
+        escalaCamada = Math.min(densidade, 2);
         largura = window.innerWidth;
         altura = window.innerHeight;
-        for (const tela of [canvas, fundo, frente, camada]) {
-            tela.width = Math.round(largura * escala);
-            tela.height = Math.round(altura * escala);
-        }
+        const ajustar = (tela, e) => {
+            tela.width = Math.round(largura * e);
+            tela.height = Math.round(altura * e);
+        };
+        for (const tela of [canvas, fundo, frente]) ajustar(tela, escala);
+        ajustar(camada, escalaCamada);
         ctx.setTransform(escala, 0, 0, escala, 0, 0);
-        ctxCamada.setTransform(escala, 0, 0, escala, 0, 0);
+        ctxCamada.setTransform(escalaCamada, 0, 0, escalaCamada, 0, 0);
         if (!estrelas.length) criarEstrelas();
+        desenharGruposDeEstrelas();
         atualizarCeu();
     }
 
@@ -118,11 +132,32 @@
         estrelas = Array.from({ length: quantidade }, () => ({
             x: Math.random(),
             y: Math.random() * 0.85,
-            tamanho: Math.random() * 1.4 + 0.2,
-            brilho: Math.random(),
-            variacao: (Math.random() * 0.015 + 0.003) * (Math.random() < 0.5 ? -1 : 1),
+            tamanho: Math.random() * 1.4 + 0.3,
+            brilho: 0.35 + Math.random() * 0.65,
             cor: CORES_ESTRELA[Math.floor(Math.random() * CORES_ESTRELA.length)]
         }));
+    }
+
+    // Em vez de desenhar centenas de estrelas a cada quadro, elas são desenhadas uma vez em
+    // quatro telas separadas. Cada grupo pisca no seu ritmo, mudando só a transparência.
+    const QUANTIDADE_GRUPOS = 4;
+
+    function desenharGruposDeEstrelas() {
+        gruposDeEstrelas = Array.from({ length: QUANTIDADE_GRUPOS }, (_, g) => {
+            const tela = document.createElement("canvas");
+            tela.width = canvas.width;
+            tela.height = canvas.height;
+            const c = tela.getContext("2d");
+            c.setTransform(escala, 0, 0, escala, 0, 0);
+            estrelas.forEach((e, i) => {
+                if (i % QUANTIDADE_GRUPOS !== g) return;
+                c.fillStyle = `rgba(${e.cor},${e.brilho})`;
+                c.beginPath();
+                c.arc(e.x * largura, e.y * altura, e.tamanho, 0, Math.PI * 2);
+                c.fill();
+            });
+            return { tela, velocidade: 0.6 + g * 0.35, fase: g * 1.7 };
+        });
     }
 
     // Redesenha o fundo e a frente com as cores e a posição do sol ou da lua de agora
@@ -357,36 +392,56 @@
         return melhor;
     }
 
+    // Desenho de uma estrela do seu céu (brilho, cruz de luz e centro), feito uma vez e reaproveitado
+    const desenhosDeEstrela = {};
+    function desenhoDeEstrela(grande) {
+        const chave = grande ? "grande" : "normal";
+        if (desenhosDeEstrela[chave]) return desenhosDeEstrela[chave];
+        const raio = grande ? 11 : 7;
+        const lado = Math.ceil(raio * 2.8);
+        const tela = document.createElement("canvas");
+        tela.width = tela.height = lado * 2;
+        const c = tela.getContext("2d");
+        c.scale(2, 2);
+        const meio = lado / 2;
+
+        const brilho = c.createRadialGradient(meio, meio, 0, meio, meio, raio);
+        brilho.addColorStop(0, "rgba(225,230,255,0.75)");
+        brilho.addColorStop(1, "rgba(160,170,255,0)");
+        c.fillStyle = brilho;
+        c.beginPath();
+        c.arc(meio, meio, raio, 0, Math.PI * 2);
+        c.fill();
+
+        // Cruz de luz, para diferenciar das estrelas comuns
+        c.strokeStyle = "rgba(235,238,255,0.55)";
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(meio - raio * 1.3, meio);
+        c.lineTo(meio + raio * 1.3, meio);
+        c.moveTo(meio, meio - raio * 1.3);
+        c.lineTo(meio, meio + raio * 1.3);
+        c.stroke();
+
+        c.fillStyle = "#ffffff";
+        c.beginPath();
+        c.arc(meio, meio, grande ? 2.2 : 1.7, 0, Math.PI * 2);
+        c.fill();
+
+        desenhosDeEstrela[chave] = { tela, lado };
+        return desenhosDeEstrela[chave];
+    }
+
     function desenharEstrelaEspecial(e, tempo) {
         const x = e.x * largura;
         const y = e.y * altura;
         const pulso = reduzirMovimento ? 1 : 0.8 + 0.2 * Math.sin(tempo * 1.6 + e.fase);
-        const raio = (modoCeu ? 11 : 7) * pulso;
         // De dia as suas estrelas também ficam mais fracas, mas nunca somem
         const forca = Math.max(0.55, brilhoEstrelas);
-
-        const brilho = ctx.createRadialGradient(x, y, 0, x, y, raio);
-        brilho.addColorStop(0, `rgba(225,230,255,${0.75 * pulso * forca})`);
-        brilho.addColorStop(1, "rgba(160,170,255,0)");
-        ctx.fillStyle = brilho;
-        ctx.beginPath();
-        ctx.arc(x, y, raio, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Cruz de luz, para diferenciar das estrelas comuns
-        ctx.strokeStyle = `rgba(235,238,255,${0.55 * pulso * forca})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(x - raio * 1.3, y);
-        ctx.lineTo(x + raio * 1.3, y);
-        ctx.moveTo(x, y - raio * 1.3);
-        ctx.lineTo(x, y + raio * 1.3);
-        ctx.stroke();
-
-        ctx.fillStyle = `rgba(255,255,255,${forca})`;
-        ctx.beginPath();
-        ctx.arc(x, y, modoCeu ? 2.2 : 1.7, 0, Math.PI * 2);
-        ctx.fill();
+        const { tela, lado } = desenhoDeEstrela(modoCeu);
+        ctx.globalAlpha = Math.min(1, pulso * forca);
+        ctx.drawImage(tela, x - lado / 2, y - lado / 2, lado, lado);
+        ctx.globalAlpha = 1;
 
         // Anel que se abre quando a estrela acaba de chegar
         if (e.chegada > 0) {
@@ -407,6 +462,7 @@
     const misturar = (a, b, t) => a + (b - a) * t;
 
     function iniciarAnimacao(dados, duracao, aoTerminar) {
+        camada.hidden = false;
         animacoes.push({ ...dados, inicio: performance.now(), duracao });
         setTimeout(() => { if (aoTerminar) aoTerminar(); }, duracao + 150);
     }
@@ -639,7 +695,10 @@
             else desenharBuraco(a, t);
         }
         animacoes = animacoes.filter(a => agora - a.inicio < a.duracao + 50);
-        if (!animacoes.length) ctxCamada.clearRect(0, 0, largura, altura);
+        if (!animacoes.length) {
+            ctxCamada.clearRect(0, 0, largura, altura);
+            camada.hidden = true;
+        }
     }
 
     // ---------------- DESENHO DE CADA QUADRO ---------------- //
@@ -650,16 +709,12 @@
         // Na tela "Ver meu céu", as estrelas comuns ficam mais fracas
         const intensidade = brilhoEstrelas * (modoCeu ? 0.45 : 1);
 
-        for (const e of estrelas) {
-            if (!reduzirMovimento) {
-                e.brilho += e.variacao;
-                if (e.brilho <= 0.05 || e.brilho >= 1) e.variacao *= -1;
-            }
-            ctx.fillStyle = `rgba(${e.cor},${Math.max(0, Math.min(1, e.brilho)) * intensidade})`;
-            ctx.beginPath();
-            ctx.arc(e.x * largura, e.y * altura, e.tamanho, 0, Math.PI * 2);
-            ctx.fill();
+        for (const grupo of gruposDeEstrelas) {
+            const piscar = reduzirMovimento ? 0.75 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(tempo * grupo.velocidade + grupo.fase));
+            ctx.globalAlpha = intensidade * piscar;
+            ctx.drawImage(grupo.tela, 0, 0, largura, altura);
         }
+        ctx.globalAlpha = 1;
 
         for (const e of especiais) desenharEstrelaEspecial(e, tempo);
 
@@ -695,10 +750,21 @@
         ctx.drawImage(frente, 0, 0, largura, altura);
     }
 
+    // O céu pisca devagar, então 30 quadros por segundo bastam. Com estrela cadente passando,
+    // ele desenha todos os quadros, para ela correr lisa. Enquanto o jogo anima as peças
+    // (ao digitar e ao revelar), o céu espera, para as letras terem toda a atenção do celular.
+    let quadro = 0;
+    let esperarAte = 0;
     function animar(agora) {
-        desenharQuadro();
+        quadro++;
+        const jogoAnimando = agora < esperarAte;
+        if (cadentes.length || (!jogoAnimando && quadro % 2 === 0)) desenharQuadro();
         if (animacoes.length) desenharAnimacoes(agora);
         requestAnimationFrame(animar);
+    }
+
+    function segurar(ms) {
+        esperarAte = Math.max(esperarAte, performance.now() + ms);
     }
 
     window.addEventListener("resize", redimensionar);
@@ -715,6 +781,7 @@
         adicionarEstrela,
         estrelaPerto,
         verCeu,
+        segurar,
         // Para testes e para conferir as cores: força um horário (ou null para voltar ao relógio)
         mostrarHorario(data) {
             horaFixa = data ? new Date(data) : null;

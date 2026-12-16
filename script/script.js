@@ -408,6 +408,7 @@ document.addEventListener("DOMContentLoaded", () => {
         app.style.setProperty("--tentativas", partida.maxTentativas);
         areaJogo.innerHTML = "";
         areaJogo.classList.remove("em-cena");
+        marcados = [];
 
         const varios = partida.secretas.length > 1;
         tabuleiros = partida.secretas.map((_, t) => {
@@ -442,6 +443,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function digitarLetra(letra) {
         if (!jogoAtivo || revelando) return;
+        if (window.ceuDialetra) window.ceuDialetra.segurar(150);
         rascunho[colunaAtual] = letra;
         desenharRascunho(colunaAtual);
         tocarTecla();
@@ -453,7 +455,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!jogoAtivo || revelando) return;
         if (rascunho[colunaAtual] === "" && colunaAtual > 0) colunaAtual--;
         rascunho[colunaAtual] = "";
-        desenharRascunho();
+        desenharRascunho(colunaAtual);
         tocarTecla();
         atualizarAtiva();
     }
@@ -464,14 +466,17 @@ document.addEventListener("DOMContentLoaded", () => {
         atualizarAtiva();
     }
 
-    // Escreve as letras digitadas na linha atual de cada tabuleiro aberto
-    function desenharRascunho(colunaAnimada) {
+    // Escreve as letras digitadas na linha atual de cada tabuleiro aberto.
+    // Com uma coluna, só aquela célula muda (e dá um pulinho se recebeu letra).
+    function desenharRascunho(coluna) {
         abertos().forEach(t => {
             const celulas = tabuleiros[t].linhas[linhaAtual].children;
-            rascunho.forEach((letra, c) => { celulas[c].textContent = letra; });
-            if (colunaAnimada !== undefined && rascunho[colunaAnimada]) {
-                reiniciarAnimacao(celulas[colunaAnimada], "preenchida");
+            if (coluna === undefined) {
+                rascunho.forEach((letra, c) => { celulas[c].textContent = letra; });
+                return;
             }
+            celulas[coluna].textContent = rascunho[coluna];
+            if (rascunho[coluna]) animarElemento(celulas[coluna], ANIMACOES.pulo);
         });
     }
 
@@ -561,12 +566,13 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
         const linha = celulas[0].parentElement;
+        if (window.ceuDialetra) window.ceuDialetra.segurar(PRIMEIRA_LETRA + (TAMANHO - 1) * ENTRE_LETRAS + 500);
         linha.style.setProperty("--varredura", `${DURACAO_FEIXE}ms`);
-        reiniciarAnimacao(linha, "varrendo");
+        linha.classList.add("varrendo");
         celulas.forEach((celula, i) => {
             setTimeout(() => {
                 celula.classList.add(resultado[i]);
-                reiniciarAnimacao(celula, "acendendo");
+                celula.classList.add("acendendo");
             }, PRIMEIRA_LETRA + i * ENTRE_LETRAS);
         });
         setTimeout(() => {
@@ -577,9 +583,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function comemorar(linha) {
-        if (reduzirMovimento) return;
         Array.from(linha.children).forEach((celula, i) => {
-            setTimeout(() => reiniciarAnimacao(celula, "comemorando"), i * 100);
+            animarElemento(celula, ANIMACOES.comemorar, i * 100);
         });
     }
 
@@ -921,16 +926,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // ---------------- FUNÇÕES AUXILIARES ---------------- //
 
+    // Marca a linha atual e a célula do cursor. Só mexe nos elementos que mudaram,
+    // em vez de passar por todas as células a cada tecla.
+    let marcados = [];
     function atualizarAtiva() {
-        tabuleiros.forEach((tabuleiro, t) => {
-            const aberto = partida.resolvidas[t] === null;
-            tabuleiro.linhas.forEach((linha, l) => {
-                const atual = jogoAtivo && aberto && l === linhaAtual;
-                linha.classList.toggle("atual", atual);
-                Array.from(linha.children).forEach((celula, c) => {
-                    celula.classList.toggle("ativa", atual && c === colunaAtual && !revelando);
-                });
-            });
+        marcados.forEach(el => el.classList.remove("atual", "ativa"));
+        marcados = [];
+        if (!jogoAtivo) return;
+        abertos().forEach(t => {
+            const linha = tabuleiros[t].linhas[linhaAtual];
+            if (!linha) return;
+            linha.classList.add("atual");
+            marcados.push(linha);
+            if (!revelando) {
+                const celula = linha.children[colunaAtual];
+                celula.classList.add("ativa");
+                marcados.push(celula);
+            }
         });
     }
 
@@ -943,14 +955,27 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function tremerLinha() {
-        abertos().forEach(t => reiniciarAnimacao(tabuleiros[t].linhas[linhaAtual], "tremendo"));
+        abertos().forEach(t => animarElemento(tabuleiros[t].linhas[linhaAtual], ANIMACOES.tremer));
         vibrar(40);
     }
 
-    function reiniciarAnimacao(elemento, classe) {
-        elemento.classList.remove(classe);
-        void elemento.offsetWidth; // força o navegador a reiniciar a animação
-        elemento.classList.add(classe);
+    // Animações curtas feitas pela Web Animations API: começam na hora, sem precisar
+    // tirar e pôr classes nem forçar o navegador a recalcular o layout da página.
+    const ANIMACOES = {
+        pulo: [[{ transform: "scale(1)" }, { transform: "scale(1.1)" }, { transform: "scale(1)" }], { duration: 120, easing: "ease-out" }],
+        tremer: [[
+            { transform: "translateX(0)" }, { transform: "translateX(-8px)" }, { transform: "translateX(8px)" },
+            { transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "translateX(0)" }
+        ], { duration: 400 }],
+        comemorar: [[
+            { transform: "translateY(0)" }, { transform: "translateY(-18px)", offset: 0.4 },
+            { transform: "translateY(4px)", offset: 0.7 }, { transform: "translateY(0)" }
+        ], { duration: 600, easing: "ease-out" }]
+    };
+
+    function animarElemento(elemento, [quadros, opcoes], atraso = 0) {
+        if (reduzirMovimento || !elemento.animate) return;
+        elemento.animate(quadros, { ...opcoes, delay: atraso });
     }
 
     function valorValido(valor, opcoes, padrao) {
