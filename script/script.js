@@ -223,6 +223,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("sobre").addEventListener("click", () => abrirModal(modalSobre));
     document.getElementById("estatisticas").addEventListener("click", () => {
         montarEstatisticas(document.getElementById("estatisticasGerais"), tipo, modo, null);
+        document.getElementById("resumoCeu").textContent = textoTotalCeu();
         abrirModal(modalEstatisticas);
     });
 
@@ -289,6 +290,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.addEventListener("keydown", event => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+        if (vendoCeu()) {
+            if (event.key === "Escape") fecharCeu();
+            return;
+        }
 
         if (algumModalAberto()) {
             if (event.key === "Escape") fecharModais();
@@ -401,6 +407,7 @@ document.addEventListener("DOMContentLoaded", () => {
         app.dataset.modo = partida.modo;
         app.style.setProperty("--tentativas", partida.maxTentativas);
         areaJogo.innerHTML = "";
+        areaJogo.classList.remove("celebrando");
 
         const varios = partida.secretas.length > 1;
         tabuleiros = partida.secretas.map((_, t) => {
@@ -540,24 +547,33 @@ document.addEventListener("DOMContentLoaded", () => {
         atualizarAtiva();
     }
 
-    // Vira as células uma por uma, mostrando a cor de cada letra
+    // Um feixe de luz passa pela linha da esquerda para a direita (animação no CSS, em
+    // .linha.varrendo) e cada letra acende na sua cor quando o feixe chega nela.
+    // Os tempos abaixo acompanham o feixe, que leva DURACAO_FEIXE para atravessar a linha.
+    const DURACAO_FEIXE = 1000;
+    const PRIMEIRA_LETRA = 170;
+    const ENTRE_LETRAS = 152;
+
     function revelarLinha(celulas, resultado, animar, depois) {
         if (!animar) {
             celulas.forEach((celula, i) => celula.classList.add(resultado[i]));
             depois();
             return;
         }
-        const passo = 220;
+        const linha = celulas[0].parentElement;
+        linha.style.setProperty("--varredura", `${DURACAO_FEIXE}ms`);
+        reiniciarAnimacao(linha, "varrendo");
         celulas.forEach((celula, i) => {
             setTimeout(() => {
-                reiniciarAnimacao(celula, "virando");
-                setTimeout(() => celula.classList.add(resultado[i]), 225);
-            }, i * passo);
+                celula.classList.add(resultado[i]);
+                reiniciarAnimacao(celula, "acendendo");
+            }, PRIMEIRA_LETRA + i * ENTRE_LETRAS);
         });
         setTimeout(() => {
-            celulas.forEach(c => c.classList.remove("virando"));
+            linha.classList.remove("varrendo");
+            celulas.forEach(c => c.classList.remove("acendendo"));
             depois();
-        }, (TAMANHO - 1) * passo + 470);
+        }, PRIMEIRA_LETRA + (TAMANHO - 1) * ENTRE_LETRAS + 420);
     }
 
     function comemorar(linha) {
@@ -578,15 +594,40 @@ document.addEventListener("DOMContentLoaded", () => {
         if (restaurando) return;
 
         const esta = partida;
+        const novas = guardarNoCeu();
+        const ceu = window.ceuDialetra;
         if (venceu) {
             tocarAcerto();
             vibrar([30, 60, 30]);
-            if (window.ceuDialetra) window.ceuDialetra.chuva();
         } else {
             tocarErro();
         }
-        const espera = venceu ? (reduzirMovimento ? 300 : 1300) : 500;
-        setTimeout(() => { if (esta === partida) mostrarFimJogo(); }, espera);
+
+        // Vitória: as palavras viram constelações e sobem para o céu antes do resultado
+        if (venceu && ceu && !reduzirMovimento) {
+            const grupos = novas.map(({ registro, t }) => ({ registro, pontos: centrosDaLinha(t) }));
+            novas.forEach(({ t }) => tabuleiros[t].linhas[partida.resolvidas[t]].classList.add("vencedora"));
+            setTimeout(() => {
+                if (esta !== partida) return;
+                areaJogo.classList.add("celebrando");
+                ceu.constelacao(grupos, () => {
+                    areaJogo.classList.remove("celebrando");
+                    if (esta === partida) mostrarFimJogo();
+                });
+            }, 450); // espera as peças começarem a pular
+            return;
+        }
+
+        if (ceu) novas.forEach(({ registro }) => ceu.adicionarEstrela(registro, false));
+        setTimeout(() => { if (esta === partida) mostrarFimJogo(); }, venceu ? 300 : 500);
+    }
+
+    // Centro de cada peça da linha em que a palavra do tabuleiro t foi descoberta
+    function centrosDaLinha(t) {
+        return Array.from(tabuleiros[t].linhas[partida.resolvidas[t]].children).map(celula => {
+            const r = celula.getBoundingClientRect();
+            return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        });
     }
 
     function mostrarFimJogo() {
@@ -621,12 +662,111 @@ document.addEventListener("DOMContentLoaded", () => {
             venceu ? linhaAtual + 1 : null
         );
 
+        const descobertas = partida.secretas.filter((_, t) => partida.resolvidas[t] !== null);
+        document.getElementById("dicaCeu").hidden = descobertas.length === 0;
+        document.getElementById("textoDicaCeu").textContent = descobertas.length === 1
+            ? `${descobertas[0].toUpperCase()} agora brilha no seu céu.`
+            : `${descobertas.length} palavras agora brilham no seu céu.`;
+
         const diario = partida.tipo === "diario";
         document.getElementById("contagemFim").hidden = !diario;
         document.getElementById("btnReiniciar").textContent = diario ? "Jogar livre" : "Jogar de novo";
         atualizarContagem();
         abrirModal(modalFim);
     }
+
+    // ---------------- SEU CÉU ---------------- //
+    // Cada palavra descoberta fica guardada como { p: palavra, d: data, m: modo, n: número }
+    // e vira uma estrela no fundo (desenhada pelo galaxia.js).
+
+    const LIMITE_CEU = 3000;
+    const painelCeu = document.getElementById("painelCeu");
+    const etiqueta = document.getElementById("etiquetaEstrela");
+    const vendoCeu = () => document.body.classList.contains("vendo-ceu");
+
+    function lerCeu() {
+        const lista = lerLocal("dialetraCeu", []);
+        if (!Array.isArray(lista)) return [];
+        return lista.filter(r => r && typeof r.p === "string" && typeof r.d === "string");
+    }
+
+    function guardarNoCeu() {
+        const ceu = lerCeu();
+        let proximo = ceu.length ? (Number(ceu[ceu.length - 1].n) || ceu.length) + 1 : 0;
+        const novas = [];
+        partida.resolvidas.forEach((linha, t) => {
+            if (linha === null) return;
+            const registro = { p: partida.secretas[t], d: dataDeHoje(), m: `${partida.tipo}-${partida.modo}`, n: proximo++ };
+            ceu.push(registro);
+            novas.push({ registro, t });
+        });
+        salvarLocal("dialetraCeu", ceu.slice(-LIMITE_CEU));
+        return novas;
+    }
+
+    function textoTotalCeu() {
+        const total = lerCeu().length;
+        if (!total) return "Seu céu ainda está vazio. Cada palavra que você acertar vira uma estrela.";
+        return total === 1 ? "Seu céu tem 1 estrela." : `Seu céu tem ${total} estrelas.`;
+    }
+
+    function abrirCeu() {
+        fecharModais();
+        const total = lerCeu().length;
+        document.getElementById("textoCeu").textContent = total
+            ? `${total} ${total === 1 ? "palavra" : "palavras"}. Toque numa estrela para ver qual é.`
+            : "Ainda está vazio. Cada palavra que você acertar vira uma estrela aqui.";
+        document.body.classList.add("vendo-ceu");
+        painelCeu.hidden = false;
+        if (window.ceuDialetra) window.ceuDialetra.verCeu(true);
+        document.getElementById("btnVoltarCeu").focus();
+    }
+
+    function fecharCeu() {
+        document.body.classList.remove("vendo-ceu");
+        painelCeu.hidden = true;
+        etiqueta.hidden = true;
+        if (window.ceuDialetra) window.ceuDialetra.verCeu(false);
+    }
+
+    document.querySelectorAll("[data-ver-ceu]").forEach(botao => botao.addEventListener("click", abrirCeu));
+    document.getElementById("btnVoltarCeu").addEventListener("click", fecharCeu);
+
+    // Na tela do céu, tocar perto de uma estrela mostra a palavra dela
+    document.addEventListener("click", e => {
+        if (!vendoCeu() || e.target.closest("#painelCeu")) return;
+        const achada = window.ceuDialetra && window.ceuDialetra.estrelaPerto(e.clientX, e.clientY, 32);
+        if (!achada) {
+            etiqueta.hidden = true;
+            return;
+        }
+        const { p, d, m } = achada.registro;
+        etiqueta.querySelector("strong").textContent = p.toUpperCase();
+        etiqueta.querySelector("span").textContent = `${formatarData(d)} · ${descreverModo(m)}`;
+        etiqueta.style.left = `${Math.min(window.innerWidth - 80, Math.max(80, achada.x))}px`;
+        etiqueta.style.top = `${achada.y}px`;
+        etiqueta.classList.toggle("abaixo", achada.y < 90);
+        etiqueta.hidden = false;
+    });
+
+    function dataDeHoje() {
+        const hoje = new Date();
+        const dois = n => String(n).padStart(2, "0");
+        return `${hoje.getFullYear()}-${dois(hoje.getMonth() + 1)}-${dois(hoje.getDate())}`;
+    }
+
+    function formatarData(texto) {
+        const [ano, mes, dia] = texto.split("-");
+        return dia && mes && ano ? `${dia}/${mes}/${ano}` : texto;
+    }
+
+    function descreverModo(m) {
+        const [t, modoDaPalavra] = String(m || "").split("-");
+        const partes = [NOMES_TIPO[t], NOMES_MODO[modoDaPalavra]].filter(Boolean);
+        return partes.length ? partes.join(" · ") : "Dialetra";
+    }
+
+    if (window.ceuDialetra) window.ceuDialetra.definirEstrelas(lerCeu());
 
     // ---------------- DESAFIO DIÁRIO ---------------- //
 

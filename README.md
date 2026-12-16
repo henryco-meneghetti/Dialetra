@@ -49,12 +49,15 @@ A palavra pode ter letras repetidas, como em *amada*.
 
 - Mais de 1.100 palavras secretas, todas comuns, e mais de 18 mil palavras aceitas como palpite, com plurais e conjugações
 - Teclado na tela que mostra as letras já usadas, e o teclado do computador aceita letras com acento
-- Letras que viram uma por uma ao revelar o palpite
+- Um feixe de luz atravessa a linha ao revelar o palpite, acendendo cada letra na sua cor
+- **Constelação da vitória:** ao acertar, as letras viram uma constelação que sobe para o céu
+- **Seu céu:** cada palavra acertada vira uma estrela no fundo do jogo; em Estatísticas, "Ver meu céu" mostra todas, e tocar numa estrela mostra a palavra e a data
+- Logo que acende letra por letra na abertura
 - Estatísticas salvas no navegador, separadas por modo: partidas, vitórias, sequências e acertos por tentativa
 - Botão para compartilhar o resultado em quadradinhos coloridos, sem entregar a palavra, com o número do desafio diário
 - Sons gerados pelo próprio navegador, com botão para desligar
 - Funciona no celular e no computador
-- Fundo animado de estrelas, desenhado com Canvas
+- Fundo de galáxia com nebulosa e estrelas cadentes, desenhado com Canvas
 
 ## Como rodar
 
@@ -91,7 +94,7 @@ node --test
 
 ## Tecnologias
 
-HTML, CSS e JavaScript puro, sem bibliotecas. O fundo usa a API Canvas, e as estatísticas e o progresso do desafio diário ficam no `localStorage`. Os testes usam o executor de testes que já vem no Node.js.
+HTML, CSS e JavaScript puro, sem bibliotecas. O fundo, as estrelas cadentes e as constelações usam a API Canvas, e as estatísticas, o progresso do desafio diário e as estrelas do seu céu ficam no `localStorage`. Os testes usam o executor de testes que já vem no Node.js.
 
 ## Autor
 

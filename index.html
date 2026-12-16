@@ -30,7 +30,7 @@
                     <button class="botoes" id="comojogar" aria-label="Como jogar" title="Como jogar">?</button>
                     <button class="botoes" id="estatisticas" aria-label="Estatísticas" title="Estatísticas">📊</button>
                 </div>
-                <h1 id="titulo">DIALETRA</h1>
+                <h1 id="titulo" aria-label="Dialetra"><span aria-hidden="true" style="--i:0">D</span><span aria-hidden="true" style="--i:1">I</span><span aria-hidden="true" style="--i:2">A</span><span aria-hidden="true" style="--i:3">L</span><span aria-hidden="true" style="--i:4">E</span><span aria-hidden="true" style="--i:5">T</span><span aria-hidden="true" style="--i:6">R</span><span aria-hidden="true" style="--i:7">A</span></h1>
                 <div class="containerbotoes">
                     <button class="botoes" id="som" aria-label="Desligar som" title="Desligar som">🔊</button>
                     <button class="botoes" id="sobre" aria-label="Sobre o jogo" title="Sobre o jogo">ⓘ</button>
@@ -109,6 +109,10 @@
             <div class="palavras-fim" id="palavrasFim"></div>
             <div class="painel-estatisticas" id="estatisticasFim"></div>
             <p class="contagem-fim" id="contagemFim" hidden>Próximo desafio em <strong class="contagem"></strong></p>
+            <div class="dica-ceu" id="dicaCeu" hidden>
+                <p id="textoDicaCeu"></p>
+                <button class="botao-texto" data-ver-ceu>Ver meu céu</button>
+            </div>
             <div class="acoes">
                 <button id="btnCompartilhar" class="botao-secundario">Compartilhar</button>
                 <button id="btnReiniciar" class="botao-principal">Jogar de novo</button>
@@ -145,6 +149,9 @@
             <p><strong>Livre:</strong> jogue quantas vezes quiser e escolha a dificuldade.</p>
             <p><strong>Dueto e Quarteto:</strong> descubra 2 ou 4 palavras ao mesmo tempo. Cada palpite vale para todas as palavras que faltam, e cada parte de uma tecla mostra a cor da letra em uma das palavras.</p>
 
+            <h3>Seu céu</h3>
+            <p>Cada palavra que você acerta vira uma estrela no fundo do jogo. Para encontrar suas palavras, abra as Estatísticas e toque em Ver meu céu.</p>
+
             <table class="tabela-tentativas">
                 <caption>Tentativas</caption>
                 <thead>
@@ -177,8 +184,20 @@
             <h2 id="tituloEstatisticas">Estatísticas</h2>
             <div class="painel-estatisticas" id="estatisticasGerais"></div>
             <p class="subtitulo dica-estatisticas">Cada modo tem as próprias estatísticas.</p>
+            <div class="dica-ceu">
+                <p id="resumoCeu"></p>
+                <button class="botao-texto" data-ver-ceu>Ver meu céu</button>
+            </div>
         </div>
     </div>
+
+    <!-- Tela "Ver meu céu": o jogo some e ficam só as estrelas das palavras acertadas -->
+    <div class="painel-ceu" id="painelCeu" role="dialog" aria-labelledby="tituloCeu" hidden>
+        <h2 id="tituloCeu">Seu céu</h2>
+        <p id="textoCeu"></p>
+        <button id="btnVoltarCeu" class="botao-secundario">Voltar ao jogo</button>
+    </div>
+    <div class="etiqueta-estrela" id="etiquetaEstrela" hidden><strong></strong><span></span></div>
 
     <script src="script/palavras.js"></script>
     <script src="script/logica.js"></script>
