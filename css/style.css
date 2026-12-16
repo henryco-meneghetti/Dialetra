@@ -8,9 +8,11 @@
     --vermelho: #dc2626;
     --tecla-ausente: #2a2a2d;
     --texto: #ffffff;
-    --linhas: 6;
-    /* O tabuleiro usa a altura que sobra entre o topo e o teclado */
-    --celula: min(62px, calc((100vw - 48px) / 5 - 6px), calc((100dvh - 330px) / var(--linhas) - 6px));
+    --gap: 6px;
+}
+
+[hidden] {
+    display: none !important;
 }
 
 /* === Fundo Galáxia === */
@@ -48,9 +50,25 @@ button {
 }
 
 .app {
+    /* Medidas do tabuleiro, trocadas para o Dueto e o Quarteto logo abaixo.
+       --tentativas vem do script; --cols e --rows contam as células de todos os tabuleiros. */
+    --tentativas: 6;
+    --cols: 5;
+    --rows: var(--tentativas);
+    --tabs-cols: 1;
+    --tabs-x: 0;
+    --tabs-y: 0;
+    --gap-tab: 0px;
+    --tecla: clamp(40px, 7.5dvh, 54px);
+    /* Altura do topo, do teclado e das margens: o tabuleiro usa o que sobra */
+    --reservado: calc(3 * var(--tecla) + 134px);
+    --celula: min(62px,
+        calc((min(100vw, 1100px) - 16px - var(--tabs-x) * var(--gap-tab) - (var(--cols) - 1 - var(--tabs-x)) * var(--gap)) / var(--cols)),
+        calc((100dvh - var(--reservado) - var(--tabs-y) * var(--gap-tab) - (var(--rows) - 1 - var(--tabs-y)) * var(--gap)) / var(--rows)));
+
     height: 100vh;
     height: 100dvh;
-    max-width: 520px;
+    max-width: 1100px;
     margin: 0 auto;
     padding: max(10px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom));
     display: flex;
@@ -58,17 +76,65 @@ button {
     align-items: center;
 }
 
+.app[data-modo="dueto"] {
+    --cols: 10;
+    --tabs-cols: 2;
+    --tabs-x: 1;
+    --gap: 4px;
+    --gap-tab: 14px;
+}
+
+.app[data-modo="quarteto"] {
+    --cols: 10;
+    --rows: calc(var(--tentativas) * 2);
+    --tabs-cols: 2;
+    --tabs-x: 1;
+    --tabs-y: 1;
+    --gap: 3px;
+    --gap-tab: 12px;
+}
+
+/* Em celulares baixos, o teclado do Quarteto encolhe para sobrar espaço para os tabuleiros */
+@media (max-height: 740px) {
+    .app[data-modo="quarteto"] {
+        --tecla: 38px;
+    }
+}
+
+/* Em telas largas, os quatro tabuleiros ficam lado a lado */
+@media (min-width: 900px) {
+    .app[data-modo="quarteto"] {
+        --cols: 20;
+        --rows: var(--tentativas);
+        --tabs-cols: 4;
+        --tabs-x: 3;
+        --tabs-y: 0;
+        --gap: 4px;
+        --gap-tab: 20px;
+    }
+}
+
 /* === Topo === */
 .topo {
+    width: 100%;
+    max-width: 520px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 8px;
 }
 
+.linha-titulo {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
 #titulo {
     margin: 0;
-    font-size: clamp(26px, 6vw, 34px);
+    font-size: clamp(22px, 6vw, 34px);
     font-weight: 400;
     letter-spacing: 2px;
     background: linear-gradient(90deg, var(--cinza), white);
@@ -79,11 +145,11 @@ button {
 
 .containerbotoes {
     display: flex;
-    gap: 8px;
+    gap: 6px;
 }
 
 .botoes {
-    width: 36px;
+    width: 34px;
     height: 32px;
     font-size: 16px;
     border-radius: 8px;
@@ -103,43 +169,97 @@ button {
 
 .linha-modo {
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
     align-items: center;
 }
 
-#modoJogo {
+/* Botões Diário / Livre */
+.seletor-tipo {
+    display: flex;
+    height: 30px;
+    border: 2px solid var(--cinza);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.opcao-tipo {
+    background: var(--fundo);
+    color: var(--cinza-claro);
+    border: none;
+    padding: 0 10px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.opcao-tipo + .opcao-tipo {
+    border-left: 2px solid var(--cinza);
+}
+
+.opcao-tipo:hover,
+.opcao-tipo:focus-visible {
+    color: white;
+}
+
+.opcao-tipo.ativo {
+    background: var(--cinza);
+    color: white;
+}
+
+.seletor {
     height: 30px;
     background: var(--fundo);
     color: var(--cinza-claro);
     border: 2px solid var(--cinza);
     border-radius: 8px;
-    padding: 4px 8px;
+    padding: 0 6px;
     font-family: 'Orbitron', sans-serif;
-    font-size: 12px;
+    font-size: 11px;
     cursor: pointer;
 }
 
-#modoJogo:hover,
-#modoJogo:focus-visible {
+.seletor:hover,
+.seletor:focus-visible {
     color: white;
     border-color: white;
+}
+
+.contagem-topo {
+    font-size: 11px;
+    color: var(--cinza-claro);
+    white-space: nowrap;
+}
+
+.contagem-topo .contagem {
+    margin-left: 2px;
+    color: white;
 }
 
 /* === Tabuleiro === */
 .containerpalavras {
     flex: 1;
-    display: flex;
-    flex-direction: column;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(var(--tabs-cols), auto);
     justify-content: center;
-    gap: 6px;
+    align-content: center;
+    gap: var(--gap-tab);
     min-height: 0;
     padding: 8px 0;
+}
+
+.grade {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
 }
 
 .linha {
     display: flex;
     justify-content: center;
-    gap: 6px;
+    gap: var(--gap);
 }
 
 .celula {
@@ -153,9 +273,14 @@ button {
     font-size: calc(var(--celula) * 0.5);
     font-weight: 700;
     text-transform: uppercase;
-    border-radius: 10px;
+    border-radius: min(10px, calc(var(--celula) * 0.2));
     color: var(--texto);
     user-select: none;
+}
+
+/* No Dueto e no Quarteto, depois de descobrir uma palavra, as linhas que sobraram no tabuleiro dela ficam apagadas */
+.app:not([data-modo="solo"]) .grade.resolvida .celula:empty {
+    opacity: 0.25;
 }
 
 .linha.atual .celula {
@@ -230,6 +355,7 @@ button {
 /* === Rodapé: aviso, botão de nova partida e teclado === */
 .rodape {
     width: 100%;
+    max-width: 520px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -276,8 +402,7 @@ button {
 .key {
     flex: 1;
     max-width: 44px;
-    height: min(54px, 7.5dvh);
-    min-height: 40px;
+    height: var(--tecla);
     background-color: var(--cinza);
     border: none;
     border-radius: 6px;
@@ -323,6 +448,33 @@ button {
     color: #777;
 }
 
+/* Dueto e Quarteto: cada parte da tecla tem a cor da letra em um tabuleiro.
+   As cores --c1 a --c4 são definidas pelo script. */
+.key.dividida-2,
+.key.dividida-4 {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.key.dividida-2 {
+    background: linear-gradient(90deg, var(--c1) 50%, var(--c2) 50%);
+}
+
+.key.dividida-4 {
+    background:
+        linear-gradient(var(--c1), var(--c1)) left top / 50% 50% no-repeat,
+        linear-gradient(var(--c2), var(--c2)) right top / 50% 50% no-repeat,
+        linear-gradient(var(--c3), var(--c3)) left bottom / 50% 50% no-repeat,
+        linear-gradient(var(--c4), var(--c4)) right bottom / 50% 50% no-repeat;
+}
+
+/* Com os quatro tabuleiros lado a lado, a tecla se divide em quatro faixas */
+@media (min-width: 900px) {
+    .app[data-modo="quarteto"] .key.dividida-4 {
+        background: linear-gradient(90deg,
+            var(--c1) 25%, var(--c2) 25% 50%, var(--c3) 50% 75%, var(--c4) 75%);
+    }
+}
+
 /* === Botões === */
 .botao-principal,
 .botao-secundario {
@@ -356,10 +508,6 @@ button {
     padding: 0 12px;
     font-size: 11px;
     border-radius: 8px;
-}
-
-#novaPartida[hidden] {
-    display: none;
 }
 
 /* === Modais === */
@@ -434,8 +582,15 @@ button {
     font-size: 12px;
 }
 
+.modal-conteudo h3 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    margin: 20px 0 6px;
+}
+
 .linha-mini {
     margin: 6px 0;
+    gap: 5px;
 }
 
 .linha-mini .celula {
@@ -445,11 +600,69 @@ button {
     border-radius: 8px;
 }
 
+/* Palavras secretas no fim da partida: duas por linha no Dueto e no Quarteto */
+.palavras-fim.varias {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-content: center;
+    column-gap: 14px;
+}
+
+.palavras-fim.varias .linha-mini {
+    gap: 3px;
+}
+
+.palavras-fim.varias .celula {
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
+    border-radius: 6px;
+}
+
+.contagem-fim {
+    margin: 14px 0 0;
+    font-size: 12px;
+    color: var(--cinza-claro);
+}
+
+.contagem-fim strong {
+    color: white;
+}
+
+.dica-estatisticas {
+    margin-top: 14px;
+}
+
 .acoes {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     justify-content: center;
     margin-top: 18px;
+}
+
+.tabela-tentativas {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+.tabela-tentativas caption {
+    text-align: left;
+    font-weight: 700;
+    padding-bottom: 6px;
+}
+
+.tabela-tentativas th,
+.tabela-tentativas td {
+    padding: 4px 6px;
+    border-bottom: 1px solid #ffffff20;
+    text-align: center;
+}
+
+.tabela-tentativas tbody th {
+    text-align: left;
 }
 
 @keyframes aparecer {
@@ -460,6 +673,13 @@ button {
 /* === Estatísticas === */
 .painel-estatisticas {
     margin-top: 16px;
+}
+
+.rotulo-estatisticas {
+    margin: 0 0 12px;
+    font-size: 11px;
+    color: var(--cinza-claro);
+    letter-spacing: 1px;
 }
 
 .numeros {

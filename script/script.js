@@ -1,25 +1,49 @@
 document.addEventListener("DOMContentLoaded", () => {
-    const TAMANHO = 5;
-    const MAX_LINHAS = 6;
-    const tentativasPorModo = { facil: 6, medio: 5, dificil: 4 };
-    const nomesModo = { facil: "Fácil", medio: "Médio", dificil: "Difícil" };
+    const { TAMANHO, verificarPalavra, numeroDoDia, msAteAmanha, palavrasDoDia, sortearPalavras } = window.DialetraLogica;
+
+    // Tentativas de cada modo em cada dificuldade. No desafio diário vale sempre o fácil,
+    // para todo mundo jogar com as mesmas regras e poder comparar o resultado.
+    const TENTATIVAS = {
+        solo: { facil: 6, medio: 5, dificil: 4 },
+        dueto: { facil: 7, medio: 6, dificil: 5 },
+        quarteto: { facil: 9, medio: 8, dificil: 7 }
+    };
+    const QUANTIDADE = { solo: 1, dueto: 2, quarteto: 4 };
+    const NOMES_MODO = { solo: "Solo", dueto: "Dueto", quarteto: "Quarteto" };
+    const NOMES_DIFICULDADE = { facil: "Fácil", medio: "Médio", dificil: "Difícil" };
+    const NOMES_TIPO = { diario: "Diário", livre: "Livre" };
     const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const tabuleiro = document.getElementById("tabuleiro");
+    const app = document.querySelector(".app");
+    const areaJogo = document.getElementById("tabuleiro");
     const teclado = document.querySelectorAll("#keyboard .key");
     const aviso = document.getElementById("aviso");
     const btnNovaPartida = document.getElementById("novaPartida");
     const seletorModo = document.getElementById("modoJogo");
+    const seletorDificuldade = document.getElementById("dificuldade");
+    const botoesTipo = document.querySelectorAll(".opcao-tipo");
+    const contagemTopo = document.getElementById("contagemTopo");
 
-    let palavraSecreta = "";
+    // Escolhas do jogador, lembradas entre visitas. A dificuldade ficava em "dialetraModo"
+    // nas versões antigas, então ela ainda é lida de lá na primeira vez.
+    let tipo = valorValido(lerLocal("dialetraTipo", "diario"), NOMES_TIPO, "diario");
+    let modo = valorValido(lerLocal("dialetraModoJogo", "solo"), NOMES_MODO, "solo");
+    let dificuldade = valorValido(
+        lerLocal("dialetraDificuldade", lerLocal("dialetraModo", "facil")),
+        NOMES_DIFICULDADE,
+        "facil"
+    );
+
+    // Partida em andamento
+    let partida = null;     // { tipo, modo, dificuldade, dia, maxTentativas, secretas, palpites, resolvidas, fim, venceu }
+    let tabuleiros = [];    // um por palavra secreta: { el, linhas }
+    let estadoTeclas = [];  // para cada tabuleiro, a melhor cor já vista de cada letra
+    let rascunho = [];      // letras digitadas na linha atual
     let linhaAtual = 0;
     let colunaAtual = 0;
-    let jogoAtivo = true;
+    let jogoAtivo = false;
     let revelando = false;
-    let modoAtual = lerLocal("dialetraModo", "facil");
-    if (!tentativasPorModo[modoAtual]) modoAtual = "facil";
-    let maxTentativas = tentativasPorModo[modoAtual];
-    let resultados = []; // cores de cada palpite, usadas no compartilhamento
+    let ultimasSecretas = [];
 
     // Palavras aceitas como palpite: as secretas e a lista grande de dados/palpites.txt.
     // Se a lista não carregar (por exemplo, abrindo o index.html direto do computador),
@@ -32,71 +56,79 @@ document.addEventListener("DOMContentLoaded", () => {
             .catch(() => {});
     }
 
-    // Cria as linhas do tabuleiro
-    const linhas = [];
-    for (let l = 0; l < MAX_LINHAS; l++) {
-        const linha = document.createElement("div");
-        linha.className = "linha";
-        for (let c = 0; c < TAMANHO; c++) {
-            const celula = document.createElement("div");
-            celula.className = "celula";
-            celula.dataset.coluna = c;
-            linha.appendChild(celula);
-        }
-        tabuleiro.appendChild(linha);
-        linhas.push(linha);
+    // ---------------- ESTATÍSTICAS ---------------- //
+    // Cada combinação de tipo (diário ou livre) e modo (solo, dueto, quarteto) tem as suas.
+
+    function chaveEstatisticas(t, m) {
+        // O solo livre usa a chave antiga, para manter as estatísticas de quem já jogava
+        return t === "livre" && m === "solo" ? "dialetraStats" : `dialetraStats-${t}-${m}`;
     }
 
-    // ---------------- ESTATÍSTICAS ---------------- //
-
-    const stats = {
-        partidas: 0,
-        vitorias: 0,
-        derrotas: 0,
-        streak: 0,
-        bestStreak: 0,
-        distribuicao: [0, 0, 0, 0, 0, 0],
-        carregar() {
-            const data = lerLocal("dialetraStats", null);
-            if (!data) return;
-            for (const chave of ["partidas", "vitorias", "derrotas", "streak", "bestStreak"]) {
-                if (typeof data[chave] === "number") this[chave] = data[chave];
+    function carregarEstatisticas(t, m, diaReferencia = numeroDoDia()) {
+        const s = {
+            partidas: 0,
+            vitorias: 0,
+            derrotas: 0,
+            streak: 0,
+            bestStreak: 0,
+            distribuicao: new Array(TENTATIVAS[m].facil).fill(0),
+            ultimoDia: null
+        };
+        const data = lerLocal(chaveEstatisticas(t, m), null);
+        if (data && typeof data === "object") {
+            for (const chave of ["partidas", "vitorias", "derrotas", "streak", "bestStreak", "ultimoDia"]) {
+                if (typeof data[chave] === "number") s[chave] = data[chave];
             }
             if (Array.isArray(data.distribuicao)) {
-                this.distribuicao = [0, 1, 2, 3, 4, 5].map(i => data.distribuicao[i] || 0);
+                s.distribuicao = s.distribuicao.map((_, i) => data.distribuicao[i] || 0);
             }
-        },
-        salvar() {
-            salvarLocal("dialetraStats", {
-                partidas: this.partidas,
-                vitorias: this.vitorias,
-                derrotas: this.derrotas,
-                streak: this.streak,
-                bestStreak: this.bestStreak,
-                distribuicao: this.distribuicao
-            });
         }
-    };
-    stats.carregar();
+        // No diário, a sequência acaba se o jogador pulou um dia
+        if (t === "diario" && (s.ultimoDia === null || s.ultimoDia < diaReferencia - 1)) s.streak = 0;
+        return s;
+    }
 
-    function montarEstatisticas(container, tentativaDestaque) {
-        const taxa = stats.partidas ? Math.round((stats.vitorias / stats.partidas) * 100) : 0;
-        const maior = Math.max(1, ...stats.distribuicao);
-        const barras = stats.distribuicao.map((qtd, i) => {
+    function registrarEstatistica(venceu) {
+        const s = carregarEstatisticas(partida.tipo, partida.modo, partida.dia || numeroDoDia());
+        s.partidas++;
+        if (venceu) {
+            s.vitorias++;
+            const continua = partida.tipo === "livre" || s.ultimoDia === partida.dia - 1;
+            s.streak = (continua ? s.streak : 0) + 1;
+            s.bestStreak = Math.max(s.bestStreak, s.streak);
+            s.distribuicao[linhaAtual] = (s.distribuicao[linhaAtual] || 0) + 1;
+        } else {
+            s.derrotas++;
+            s.streak = 0;
+        }
+        if (partida.tipo === "diario") s.ultimoDia = partida.dia;
+        salvarLocal(chaveEstatisticas(partida.tipo, partida.modo), s);
+    }
+
+    function montarEstatisticas(container, t, m, tentativaDestaque) {
+        const s = carregarEstatisticas(t, m);
+        const taxa = s.partidas ? Math.round((s.vitorias / s.partidas) * 100) : 0;
+        // Com 2 ou 4 palavras não dá para acertar todas antes da 2ª ou da 4ª tentativa
+        const primeira = QUANTIDADE[m] - 1;
+        const faixa = s.distribuicao.slice(primeira);
+        const maior = Math.max(1, ...faixa);
+        const barras = faixa.map((qtd, k) => {
+            const tentativa = k + primeira + 1;
             const largura = Math.max(8, Math.round((qtd / maior) * 100));
-            const destaque = tentativaDestaque === i + 1 ? " destaque" : "";
-            return `<div class="barra${destaque}"><span>${i + 1}</span><div style="width:${largura}%">${qtd}</div></div>`;
+            const destaque = tentativaDestaque === tentativa ? " destaque" : "";
+            return `<div class="barra${destaque}"><span>${tentativa}</span><div style="width:${largura}%">${qtd}</div></div>`;
         }).join("");
 
         container.innerHTML = `
+            <p class="rotulo-estatisticas">${NOMES_TIPO[t]} · ${NOMES_MODO[m]}</p>
             <div class="numeros">
-                <div class="numero"><strong>${stats.partidas}</strong><span>Partidas</span></div>
+                <div class="numero"><strong>${s.partidas}</strong><span>Partidas</span></div>
                 <div class="numero"><strong>${taxa}%</strong><span>Vitórias</span></div>
-                <div class="numero"><strong>${stats.streak}</strong><span>Sequência</span></div>
-                <div class="numero"><strong>${stats.bestStreak}</strong><span>Melhor sequência</span></div>
+                <div class="numero"><strong>${s.streak}</strong><span>Sequência</span></div>
+                <div class="numero"><strong>${s.bestStreak}</strong><span>Melhor sequência</span></div>
             </div>
             <div class="distribuicao">
-                <h3>Acertos por tentativa</h3>
+                <h3>${QUANTIDADE[m] > 1 ? "Tentativas para acertar todas" : "Acertos por tentativa"}</h3>
                 ${barras}
             </div>`;
     }
@@ -123,7 +155,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btnSom.blur();
     });
 
-    function tocar(notas, duracao, volume, tipo) {
+    function tocar(notas, duracao, volume, forma) {
         if (!somLigado) return;
         try {
             audio = audio || new (window.AudioContext || window.webkitAudioContext)();
@@ -132,7 +164,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const inicio = audio.currentTime + i * duracao;
                 const osc = audio.createOscillator();
                 const ganho = audio.createGain();
-                osc.type = tipo;
+                osc.type = forma;
                 osc.frequency.value = freq;
                 ganho.gain.setValueAtTime(volume, inicio);
                 ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + duracao);
@@ -146,6 +178,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const tocarTecla = () => tocar([520], 0.05, 0.04, "square");
+    const tocarParcial = () => tocar([659, 880], 0.1, 0.06, "triangle");
     const tocarAcerto = () => tocar([523, 659, 784, 1047], 0.12, 0.08, "triangle");
     const tocarErro = () => tocar([220, 180], 0.12, 0.05, "sawtooth");
 
@@ -179,7 +212,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("comojogar").addEventListener("click", () => abrirModal(modalComoJogar));
     document.getElementById("sobre").addEventListener("click", () => abrirModal(modalSobre));
     document.getElementById("estatisticas").addEventListener("click", () => {
-        montarEstatisticas(document.getElementById("estatisticasGerais"), null);
+        montarEstatisticas(document.getElementById("estatisticasGerais"), tipo, modo, null);
         abrirModal(modalEstatisticas);
     });
 
@@ -189,16 +222,47 @@ document.addEventListener("DOMContentLoaded", () => {
         abrirModal(modalComoJogar);
     }
 
-    // ---------------- MODOS DE JOGO ---------------- //
+    // ---------------- TIPO, MODO E DIFICULDADE ---------------- //
 
-    seletorModo.value = modoAtual;
-    seletorModo.addEventListener("change", () => {
-        modoAtual = seletorModo.value;
-        maxTentativas = tentativasPorModo[modoAtual];
-        salvarLocal("dialetraModo", modoAtual);
-        seletorModo.blur();
-        reiniciarJogo();
+    botoesTipo.forEach(botao => {
+        botao.addEventListener("click", () => {
+            botao.blur();
+            if (botao.dataset.tipo === tipo) return;
+            tipo = botao.dataset.tipo;
+            salvarLocal("dialetraTipo", tipo);
+            iniciarPartida();
+        });
     });
+
+    seletorModo.addEventListener("change", () => {
+        modo = seletorModo.value;
+        salvarLocal("dialetraModoJogo", modo);
+        seletorModo.blur();
+        iniciarPartida();
+    });
+
+    seletorDificuldade.addEventListener("change", () => {
+        dificuldade = seletorDificuldade.value;
+        salvarLocal("dialetraDificuldade", dificuldade);
+        seletorDificuldade.blur();
+        iniciarPartida();
+    });
+
+    function atualizarControles() {
+        botoesTipo.forEach(botao => {
+            const ativo = botao.dataset.tipo === tipo;
+            botao.classList.toggle("ativo", ativo);
+            botao.setAttribute("aria-pressed", ativo);
+        });
+        seletorModo.value = modo;
+        seletorDificuldade.value = dificuldade;
+
+        const acabou = Boolean(partida && partida.fim);
+        seletorDificuldade.hidden = tipo === "diario" || acabou;
+        btnNovaPartida.hidden = tipo === "diario" || !acabou;
+        contagemTopo.hidden = tipo !== "diario" || !acabou;
+        atualizarContagem();
+    }
 
     // ---------------- ENTRADA ---------------- //
 
@@ -223,9 +287,10 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.target.tagName === "SELECT") return;
 
         if (!jogoAtivo) {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" && partida && partida.fim) {
                 event.preventDefault();
-                reiniciarJogo();
+                if (partida.tipo === "livre") iniciarPartida();
+                else mostrarFimJogo();
             }
             return;
         }
@@ -247,28 +312,121 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Clicar numa célula da linha atual move o cursor para ela
-    tabuleiro.addEventListener("click", e => {
+    areaJogo.addEventListener("click", e => {
         const celula = e.target.closest(".celula");
         if (!celula || !jogoAtivo || revelando) return;
-        if (celula.parentElement !== linhas[linhaAtual]) return;
+        if (!celula.parentElement.classList.contains("atual")) return;
         colunaAtual = Number(celula.dataset.coluna);
         atualizarAtiva();
     });
 
-    btnNovaPartida.addEventListener("click", reiniciarJogo);
+    btnNovaPartida.addEventListener("click", () => {
+        btnNovaPartida.blur();
+        iniciarPartida();
+    });
     document.getElementById("btnReiniciar").addEventListener("click", () => {
         fecharModais();
-        reiniciarJogo();
+        // Depois do desafio diário, o botão leva para o modo livre
+        if (tipo === "diario") {
+            tipo = "livre";
+            salvarLocal("dialetraTipo", tipo);
+        }
+        iniciarPartida();
     });
     document.getElementById("btnCompartilhar").addEventListener("click", compartilhar);
 
-    // ---------------- FUNÇÕES PRINCIPAIS ---------------- //
+    // ---------------- PARTIDA ---------------- //
+
+    function iniciarPartida() {
+        const diario = tipo === "diario";
+        const quantidade = QUANTIDADE[modo];
+        const dia = diario ? numeroDoDia() : null;
+        const secretas = diario
+            ? palavrasDoDia(palavras, quantidade, dia)
+            : sortearPalavras(palavras, quantidade, ultimasSecretas);
+        if (!diario) ultimasSecretas = secretas;
+
+        const dificuldadePartida = diario ? "facil" : dificuldade;
+        partida = {
+            tipo,
+            modo,
+            dificuldade: dificuldadePartida,
+            dia,
+            maxTentativas: TENTATIVAS[modo][dificuldadePartida],
+            secretas,
+            palpites: [],
+            resolvidas: secretas.map(() => null), // linha em que cada palavra foi descoberta
+            fim: false,
+            venceu: false
+        };
+        linhaAtual = 0;
+        colunaAtual = 0;
+        jogoAtivo = true;
+        revelando = false;
+        rascunho = new Array(TAMANHO).fill("");
+        estadoTeclas = secretas.map(() => ({}));
+
+        montarTabuleiros();
+        atualizarControles();
+
+        // No diário, refaz os palpites já feitos hoje (o jogador pode ter fechado a página)
+        if (diario) {
+            const salvo = lerLocal(chaveDiario(modo), null);
+            if (salvo && salvo.dia === dia && Array.isArray(salvo.palpites)) {
+                for (const palpite of salvo.palpites) {
+                    if (!jogoAtivo) break;
+                    if (typeof palpite === "string" && /^[a-z]{5}$/.test(palpite)) {
+                        aplicarPalpite(palpite, { restaurando: true });
+                    }
+                }
+                if (partida.fim) mostrarAviso("Você já jogou o desafio de hoje");
+            }
+        }
+
+        desenharTeclado();
+        atualizarAtiva();
+    }
+
+    function montarTabuleiros() {
+        app.dataset.modo = partida.modo;
+        app.style.setProperty("--tentativas", partida.maxTentativas);
+        areaJogo.innerHTML = "";
+
+        const varios = partida.secretas.length > 1;
+        tabuleiros = partida.secretas.map((_, t) => {
+            const el = document.createElement("div");
+            el.className = "grade";
+            if (varios) {
+                el.setAttribute("role", "group");
+                el.setAttribute("aria-label", `Palavra ${t + 1}`);
+            }
+            const linhas = [];
+            for (let l = 0; l < partida.maxTentativas; l++) {
+                const linha = document.createElement("div");
+                linha.className = "linha";
+                for (let c = 0; c < TAMANHO; c++) {
+                    const celula = document.createElement("div");
+                    celula.className = "celula";
+                    celula.dataset.coluna = c;
+                    linha.appendChild(celula);
+                }
+                el.appendChild(linha);
+                linhas.push(linha);
+            }
+            areaJogo.appendChild(el);
+            return { el, linhas };
+        });
+    }
+
+    // Índices dos tabuleiros cuja palavra ainda não foi descoberta
+    function abertos() {
+        return partida.resolvidas.map((r, t) => (r === null ? t : -1)).filter(t => t >= 0);
+    }
 
     function digitarLetra(letra) {
         if (!jogoAtivo || revelando) return;
-        const celula = linhas[linhaAtual].children[colunaAtual];
-        celula.textContent = letra;
-        reiniciarAnimacao(celula, "preenchida");
+        rascunho[colunaAtual] = letra;
+        desenharRascunho(colunaAtual);
         tocarTecla();
         if (colunaAtual < TAMANHO - 1) colunaAtual++;
         atualizarAtiva();
@@ -276,9 +434,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function apagarLetra() {
         if (!jogoAtivo || revelando) return;
-        const celulas = linhas[linhaAtual].children;
-        if (celulas[colunaAtual].textContent === "" && colunaAtual > 0) colunaAtual--;
-        celulas[colunaAtual].textContent = "";
+        if (rascunho[colunaAtual] === "" && colunaAtual > 0) colunaAtual--;
+        rascunho[colunaAtual] = "";
+        desenharRascunho();
         tocarTecla();
         atualizarAtiva();
     }
@@ -289,98 +447,103 @@ document.addEventListener("DOMContentLoaded", () => {
         atualizarAtiva();
     }
 
-    function getPalavraAtual() {
-        return Array.from(linhas[linhaAtual].children).map(c => c.textContent).join("");
+    // Escreve as letras digitadas na linha atual de cada tabuleiro aberto
+    function desenharRascunho(colunaAnimada) {
+        abertos().forEach(t => {
+            const celulas = tabuleiros[t].linhas[linhaAtual].children;
+            rascunho.forEach((letra, c) => { celulas[c].textContent = letra; });
+            if (colunaAnimada !== undefined && rascunho[colunaAnimada]) {
+                reiniciarAnimacao(celulas[colunaAnimada], "preenchida");
+            }
+        });
     }
 
     function enviarPalavra() {
         if (!jogoAtivo || revelando) return;
 
-        const palavraDigitada = getPalavraAtual().toLowerCase();
-        if (palavraDigitada.length !== TAMANHO) {
+        const palavra = rascunho.join("").toLowerCase();
+        if (palavra.length !== TAMANHO) {
             mostrarAviso("Faltam letras");
             tremerLinha();
             return;
         }
-        if (!palavrasAceitas.has(palavraDigitada)) {
+        if (!palavrasAceitas.has(palavra)) {
             mostrarAviso("Essa palavra não está na lista");
             tremerLinha();
             return;
         }
+        aplicarPalpite(palavra);
+    }
 
-        const resultado = verificarPalavra(palavraDigitada, palavraSecreta);
-        resultados.push(resultado);
-        revelarLinha(linhas[linhaAtual], resultado, () => {
-            resultado.forEach((cor, i) => atualizarTeclado(palavraDigitada[i].toUpperCase(), cor));
+    // Revela o palpite em todos os tabuleiros que ainda não foram resolvidos
+    function aplicarPalpite(palavra, { restaurando = false } = {}) {
+        const esta = partida;
+        const linha = linhaAtual;
+        const alvos = abertos();
+        const animar = !restaurando && !reduzirMovimento;
 
-            if (palavraDigitada === palavraSecreta) {
-                registrarFim(true);
-                comemorar(linhas[linhaAtual]);
-                tocarAcerto();
-                setTimeout(() => mostrarFimJogo(true), reduzirMovimento ? 300 : 1300);
-                return;
-            }
+        partida.palpites.push(palavra);
+        salvarProgresso();
 
-            if (linhaAtual >= maxTentativas - 1) {
-                registrarFim(false);
-                tocarErro();
-                setTimeout(() => mostrarFimJogo(false), 500);
-                return;
-            }
-
-            linhaAtual++;
-            colunaAtual = 0;
-            atualizarAtiva();
+        revelando = true;
+        atualizarAtiva();
+        let pendentes = alvos.length;
+        alvos.forEach(t => {
+            const celulas = Array.from(tabuleiros[t].linhas[linha].children);
+            celulas.forEach((celula, c) => { celula.textContent = palavra[c].toUpperCase(); });
+            const resultado = verificarPalavra(palavra, partida.secretas[t]);
+            resultado.forEach((cor, c) => guardarCorTecla(t, palavra[c].toUpperCase(), cor));
+            revelarLinha(celulas, resultado, animar, () => {
+                pendentes--;
+                // Se o jogador trocou de modo durante a animação, a partida antiga é ignorada
+                if (pendentes === 0 && esta === partida) depoisDeRevelar(palavra, linha, alvos, restaurando);
+            });
         });
     }
 
-    // Devolve "verde", "amarelo" ou "vermelho" para cada letra.
-    // Verdes primeiro, para letras repetidas serem contadas certo.
-    function verificarPalavra(palavra, secreta) {
-        const resultado = [];
-        const letrasDisponiveis = {};
+    function depoisDeRevelar(palavra, linha, alvos, restaurando) {
+        revelando = false;
+        let descobriuAlguma = false;
+        alvos.forEach(t => {
+            if (palavra !== partida.secretas[t]) return;
+            partida.resolvidas[t] = linha;
+            tabuleiros[t].el.classList.add("resolvida");
+            if (!restaurando) comemorar(tabuleiros[t].linhas[linha]);
+            descobriuAlguma = true;
+        });
+        desenharTeclado();
 
-        for (const letra of secreta)
-            letrasDisponiveis[letra] = (letrasDisponiveis[letra] || 0) + 1;
+        const venceu = partida.resolvidas.every(r => r !== null);
+        if (venceu || linha >= partida.maxTentativas - 1) {
+            encerrar(venceu, restaurando);
+            return;
+        }
 
-        for (let i = 0; i < TAMANHO; i++) {
-            if (palavra[i] === secreta[i]) {
-                resultado[i] = "verde";
-                letrasDisponiveis[palavra[i]]--;
-            }
-        }
-        for (let i = 0; i < TAMANHO; i++) {
-            if (resultado[i]) continue;
-            const letra = palavra[i];
-            if (letrasDisponiveis[letra] > 0) {
-                resultado[i] = "amarelo";
-                letrasDisponiveis[letra]--;
-            } else {
-                resultado[i] = "vermelho";
-            }
-        }
-        return resultado;
+        if (descobriuAlguma && !restaurando) tocarParcial();
+        linhaAtual++;
+        colunaAtual = 0;
+        rascunho = new Array(TAMANHO).fill("");
+        atualizarAtiva();
     }
 
     // Vira as células uma por uma, mostrando a cor de cada letra
-    function revelarLinha(linha, resultado, depois) {
-        revelando = true;
-        atualizarAtiva();
-        const celulas = Array.from(linha.children);
-        const passo = reduzirMovimento ? 0 : 220;
-
+    function revelarLinha(celulas, resultado, animar, depois) {
+        if (!animar) {
+            celulas.forEach((celula, i) => celula.classList.add(resultado[i]));
+            depois();
+            return;
+        }
+        const passo = 220;
         celulas.forEach((celula, i) => {
             setTimeout(() => {
-                if (!reduzirMovimento) reiniciarAnimacao(celula, "virando");
-                setTimeout(() => celula.classList.add(resultado[i]), reduzirMovimento ? 0 : 225);
+                reiniciarAnimacao(celula, "virando");
+                setTimeout(() => celula.classList.add(resultado[i]), 225);
             }, i * passo);
         });
-
         setTimeout(() => {
             celulas.forEach(c => c.classList.remove("virando"));
-            revelando = false;
             depois();
-        }, reduzirMovimento ? 0 : (TAMANHO - 1) * passo + 470);
+        }, (TAMANHO - 1) * passo + 470);
     }
 
     function comemorar(linha) {
@@ -390,46 +553,116 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    function registrarFim(venceu) {
+    function encerrar(venceu, restaurando) {
         jogoAtivo = false;
-        stats.partidas++;
-        if (venceu) {
-            stats.vitorias++;
-            stats.streak++;
-            stats.distribuicao[linhaAtual]++;
-            if (stats.streak > stats.bestStreak) stats.bestStreak = stats.streak;
-        } else {
-            stats.derrotas++;
-            stats.streak = 0;
-        }
-        stats.salvar();
+        partida.fim = true;
+        partida.venceu = venceu;
+        if (!restaurando) registrarEstatistica(venceu);
+        atualizarControles();
         atualizarAtiva();
-        btnNovaPartida.hidden = false;
+        desenharTeclado();
+        if (restaurando) return;
+
+        const esta = partida;
+        if (venceu) tocarAcerto();
+        else tocarErro();
+        const espera = venceu ? (reduzirMovimento ? 300 : 1300) : 500;
+        setTimeout(() => { if (esta === partida) mostrarFimJogo(); }, espera);
     }
 
-    function mostrarFimJogo(venceu) {
-        const mensagens = ["Genial!", "Incrível!", "Muito bem!", "Boa!", "Ufa!", "Na última!"];
-        const titulo = venceu
-            ? (linhaAtual === maxTentativas - 1 ? "Na última!" : mensagens[linhaAtual])
-            : "Não foi dessa vez";
+    function mostrarFimJogo() {
+        const venceu = partida.venceu;
+        const varias = partida.secretas.length > 1;
+        const sobra = partida.maxTentativas - 1 - linhaAtual;
+
+        let titulo;
+        if (!venceu) titulo = "Não foi dessa vez";
+        else if (sobra === 0) titulo = "Na última!";
+        else if (!varias) titulo = ["Genial!", "Incrível!", "Muito bem!", "Boa!", "Ufa!"][linhaAtual];
+        else titulo = sobra >= 3 ? "Incrível!" : sobra === 2 ? "Muito bem!" : "Boa!";
         document.getElementById("mensagemFim").textContent = titulo;
+        document.getElementById("subtituloFim").textContent = varias ? "As palavras eram" : "A palavra era";
 
-        document.getElementById("palavraFim").innerHTML = palavraSecreta
-            .toUpperCase()
-            .split("")
-            .map(l => `<div class="celula ${venceu ? "verde" : ""}">${l}</div>`)
-            .join("");
+        const caixa = document.getElementById("palavrasFim");
+        caixa.classList.toggle("varias", varias);
+        caixa.innerHTML = partida.secretas.map((secreta, t) => {
+            const cor = partida.resolvidas[t] !== null ? "verde" : "";
+            const letras = secreta
+                .toUpperCase()
+                .split("")
+                .map(l => `<div class="celula ${cor}">${l}</div>`)
+                .join("");
+            return `<div class="linha linha-mini">${letras}</div>`;
+        }).join("");
 
-        montarEstatisticas(document.getElementById("estatisticasFim"), venceu ? linhaAtual + 1 : null);
+        montarEstatisticas(
+            document.getElementById("estatisticasFim"),
+            partida.tipo,
+            partida.modo,
+            venceu ? linhaAtual + 1 : null
+        );
+
+        const diario = partida.tipo === "diario";
+        document.getElementById("contagemFim").hidden = !diario;
+        document.getElementById("btnReiniciar").textContent = diario ? "Jogar livre" : "Jogar de novo";
+        atualizarContagem();
         abrirModal(modalFim);
     }
 
+    // ---------------- DESAFIO DIÁRIO ---------------- //
+
+    function chaveDiario(m) {
+        return `dialetraDiario-${m}`;
+    }
+
+    function salvarProgresso() {
+        if (partida.tipo !== "diario") return;
+        salvarLocal(chaveDiario(partida.modo), { dia: partida.dia, palpites: partida.palpites });
+    }
+
+    function formatarTempo(ms) {
+        const total = Math.max(0, Math.floor(ms / 1000));
+        const partes = [Math.floor(total / 3600), Math.floor((total % 3600) / 60), total % 60];
+        return partes.map(n => String(n).padStart(2, "0")).join(":");
+    }
+
+    function atualizarContagem() {
+        const texto = formatarTempo(msAteAmanha());
+        document.querySelectorAll(".contagem").forEach(el => { el.textContent = texto; });
+
+        // Virou o dia com o desafio terminado: começa o desafio novo
+        if (partida && partida.tipo === "diario" && partida.fim && numeroDoDia() !== partida.dia && !algumModalAberto()) {
+            iniciarPartida();
+        }
+    }
+    setInterval(atualizarContagem, 1000);
+
+    // ---------------- COMPARTILHAR ---------------- //
+
     function textoCompartilhar() {
         const emojis = { verde: "🟩", amarelo: "🟨", vermelho: "🟥" };
-        const venceu = resultados.length && resultados[resultados.length - 1].every(c => c === "verde");
-        const placar = venceu ? resultados.length : "X";
-        const grade = resultados.map(r => r.map(c => emojis[c]).join("")).join("\n");
-        return `Dialetra ${placar}/${maxTentativas} (${nomesModo[modoAtual]})\n\n${grade}\n\nhttps://dialetra.netlify.app`;
+        const { secretas, palpites, resolvidas, maxTentativas } = partida;
+        const nome = partida.modo === "solo" ? "Dialetra" : `Dialetra ${NOMES_MODO[partida.modo]}`;
+        const placar = resolvidas.map(r => `${r === null ? "X" : r + 1}/${maxTentativas}`).join(" ");
+        const cabecalho = partida.tipo === "diario"
+            ? `${nome} #${partida.dia} ${placar}`
+            : `${nome} ${placar} (${NOMES_DIFICULDADE[partida.dificuldade]})`;
+
+        // Depois de acertar uma palavra, o tabuleiro dela fica com quadrados pretos
+        const linhaEmojis = (t, i) => {
+            const ultima = resolvidas[t] === null ? palpites.length - 1 : resolvidas[t];
+            if (i > ultima) return "⬛".repeat(TAMANHO);
+            return verificarPalavra(palpites[i], secretas[t]).map(c => emojis[c]).join("");
+        };
+
+        // Tabuleiros lado a lado, de dois em dois
+        const grupos = [];
+        for (let t = 0; t < secretas.length; t += 2) grupos.push(secretas.slice(t, t + 2).map((_, k) => t + k));
+        const grade = grupos
+            .map(grupo => palpites.map((_, i) => grupo.map(t => linhaEmojis(t, i)).join("  ")).join("\n"))
+            .join("\n\n");
+
+        return `${cabecalho}\n\n${grade}\n\nhttps://dialetra.netlify.app`;
     }
 
     async function compartilhar() {
@@ -455,33 +688,59 @@ document.addEventListener("DOMContentLoaded", () => {
         mostrarAviso("Resultado copiado");
     }
 
-    // ---------------- FUNÇÕES AUXILIARES ---------------- //
+    // ---------------- TECLADO NA TELA ---------------- //
 
-    function sortearPalavra() {
-        let nova;
-        do {
-            nova = palavras[Math.floor(Math.random() * palavras.length)];
-        } while (nova === palavraSecreta && palavras.length > 1);
-        return nova;
+    const CORES_TECLA = { verde: "var(--verde)", amarelo: "var(--amarelo)", cinza: "var(--tecla-ausente)" };
+
+    function guardarCorTecla(t, letra, status) {
+        const cor = status === "vermelho" ? "cinza" : status;
+        const atual = estadoTeclas[t][letra];
+        if (atual === "verde") return;
+        if (atual === "amarelo" && cor === "cinza") return;
+        estadoTeclas[t][letra] = cor;
     }
 
-    function atualizarAtiva() {
-        linhas.forEach((linha, li) => {
-            linha.classList.toggle("atual", li === linhaAtual && jogoAtivo);
-            Array.from(linha.children).forEach((cel, ci) => {
-                cel.classList.toggle("ativa", li === linhaAtual && ci === colunaAtual && jogoAtivo && !revelando);
-            });
+    function desenharTeclado() {
+        const n = tabuleiros.length;
+        teclado.forEach(tecla => {
+            const letra = tecla.dataset.letter;
+            if (!letra) return;
+            tecla.classList.remove("verde", "amarelo", "cinza", "dividida-2", "dividida-4");
+
+            if (n === 1) {
+                const cor = estadoTeclas[0][letra];
+                if (cor) tecla.classList.add(cor);
+                return;
+            }
+
+            // Com várias palavras, cada parte da tecla mostra a cor de um tabuleiro.
+            // Durante a partida, as palavras já descobertas não precisam de pistas e ficam neutras.
+            const conta = t => !jogoAtivo || partida.resolvidas[t] === null;
+            const cores = tabuleiros.map((_, t) => (conta(t) ? estadoTeclas[t][letra] || null : null));
+            const relevantes = cores.filter((_, t) => conta(t));
+            if (relevantes.every(c => c === null)) return;
+            if (relevantes.every(c => c === "cinza")) {
+                tecla.classList.add("cinza");
+                return;
+            }
+            tecla.classList.add(`dividida-${n}`);
+            cores.forEach((c, t) => tecla.style.setProperty(`--c${t + 1}`, c ? CORES_TECLA[c] : "var(--cinza)"));
         });
     }
 
-    function atualizarTeclado(letra, status) {
-        const key = document.querySelector(`#keyboard .key[data-letter="${letra}"]`);
-        if (!key) return;
-        const cor = status === "vermelho" ? "cinza" : status;
-        if (key.classList.contains("verde")) return;
-        if (key.classList.contains("amarelo") && cor === "cinza") return;
-        key.classList.remove("verde", "amarelo", "cinza");
-        key.classList.add(cor);
+    // ---------------- FUNÇÕES AUXILIARES ---------------- //
+
+    function atualizarAtiva() {
+        tabuleiros.forEach((tabuleiro, t) => {
+            const aberto = partida.resolvidas[t] === null;
+            tabuleiro.linhas.forEach((linha, l) => {
+                const atual = jogoAtivo && aberto && l === linhaAtual;
+                linha.classList.toggle("atual", atual);
+                Array.from(linha.children).forEach((celula, c) => {
+                    celula.classList.toggle("ativa", atual && c === colunaAtual && !revelando);
+                });
+            });
+        });
     }
 
     let temporizadorAviso;
@@ -493,7 +752,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function tremerLinha() {
-        reiniciarAnimacao(linhas[linhaAtual], "tremendo");
+        abertos().forEach(t => reiniciarAnimacao(tabuleiros[t].linhas[linhaAtual], "tremendo"));
     }
 
     function reiniciarAnimacao(elemento, classe) {
@@ -502,28 +761,8 @@ document.addEventListener("DOMContentLoaded", () => {
         elemento.classList.add(classe);
     }
 
-    function reiniciarJogo() {
-        linhaAtual = 0;
-        colunaAtual = 0;
-        jogoAtivo = true;
-        revelando = false;
-        resultados = [];
-        palavraSecreta = sortearPalavra();
-
-        document.documentElement.style.setProperty("--linhas", maxTentativas);
-        linhas.forEach((linha, index) => {
-            linha.classList.remove("tremendo");
-            Array.from(linha.children).forEach(celula => {
-                celula.textContent = "";
-                celula.className = "celula";
-            });
-            linha.hidden = index >= maxTentativas;
-            linha.style.display = index < maxTentativas ? "flex" : "none";
-        });
-
-        teclado.forEach(tecla => tecla.classList.remove("verde", "amarelo", "cinza"));
-        btnNovaPartida.hidden = true;
-        atualizarAtiva();
+    function valorValido(valor, opcoes, padrao) {
+        return Object.prototype.hasOwnProperty.call(opcoes, valor) ? valor : padrao;
     }
 
     function lerLocal(chave, padrao) {
@@ -543,5 +782,5 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    reiniciarJogo();
+    iniciarPartida();
 });

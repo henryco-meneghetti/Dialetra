@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="description" content="Dialetra: jogo de palavras em português. Descubra a palavra secreta de 5 letras.">
+    <meta name="description" content="Dialetra: jogo de palavras em português. Descubra palavras de 5 letras no desafio diário, no Dueto e no Quarteto.">
     <meta name="theme-color" content="#000000">
     <meta property="og:title" content="Dialetra">
-    <meta property="og:description" content="Jogo de palavras em português. Descubra a palavra secreta de 5 letras.">
+    <meta property="og:description" content="Jogo de palavras em português. Descubra palavras de 5 letras no desafio diário, no Dueto e no Quarteto.">
     <meta property="og:image" content="https://dialetra.netlify.app/docs/banner.png">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316a34a'/%3E%3Ctext x='32' y='45' font-family='Arial' font-weight='700' font-size='38' text-anchor='middle' fill='white'%3ED%3C/text%3E%3C/svg%3E">
 
@@ -25,20 +25,34 @@
 
     <div class="app">
         <header class="topo">
-            <h1 id="titulo">DIALETRA</h1>
-            <div class="containerbotoes">
-                <button class="botoes" id="comojogar" aria-label="Como jogar" title="Como jogar">?</button>
-                <button class="botoes" id="estatisticas" aria-label="Estatísticas" title="Estatísticas">📊</button>
-                <button class="botoes" id="som" aria-label="Desligar som" title="Desligar som">🔊</button>
-                <button class="botoes" id="sobre" aria-label="Sobre o jogo" title="Sobre o jogo">ⓘ</button>
+            <div class="linha-titulo">
+                <div class="containerbotoes">
+                    <button class="botoes" id="comojogar" aria-label="Como jogar" title="Como jogar">?</button>
+                    <button class="botoes" id="estatisticas" aria-label="Estatísticas" title="Estatísticas">📊</button>
+                </div>
+                <h1 id="titulo">DIALETRA</h1>
+                <div class="containerbotoes">
+                    <button class="botoes" id="som" aria-label="Desligar som" title="Desligar som">🔊</button>
+                    <button class="botoes" id="sobre" aria-label="Sobre o jogo" title="Sobre o jogo">ⓘ</button>
+                </div>
             </div>
             <div class="linha-modo">
-                <select id="modoJogo" aria-label="Dificuldade">
-                    <option value="facil">Fácil (6 tentativas)</option>
-                    <option value="medio">Médio (5 tentativas)</option>
-                    <option value="dificil">Difícil (4 tentativas)</option>
+                <div class="seletor-tipo" role="group" aria-label="Tipo de partida">
+                    <button class="opcao-tipo" data-tipo="diario" aria-pressed="false" title="Um desafio por dia, igual para todo mundo">Diário</button>
+                    <button class="opcao-tipo" data-tipo="livre" aria-pressed="false" title="Quantas partidas quiser">Livre</button>
+                </div>
+                <select id="modoJogo" class="seletor" aria-label="Quantidade de palavras">
+                    <option value="solo">Solo</option>
+                    <option value="dueto">Dueto</option>
+                    <option value="quarteto">Quarteto</option>
+                </select>
+                <select id="dificuldade" class="seletor" aria-label="Dificuldade">
+                    <option value="facil">Fácil</option>
+                    <option value="medio">Médio</option>
+                    <option value="dificil">Difícil</option>
                 </select>
                 <button id="novaPartida" class="botao-principal pequeno" hidden>Jogar de novo</button>
+                <span id="contagemTopo" class="contagem-topo" title="Tempo até o próximo desafio" hidden><span aria-hidden="true">⏳</span> <span class="contagem"></span></span>
             </div>
         </header>
 
@@ -91,9 +105,10 @@
         <div class="modal-conteudo" role="dialog" aria-modal="true" aria-labelledby="mensagemFim">
             <button class="fechar" aria-label="Fechar">✕</button>
             <h2 id="mensagemFim"></h2>
-            <p class="subtitulo">A palavra era</p>
-            <div class="linha linha-mini" id="palavraFim"></div>
+            <p class="subtitulo" id="subtituloFim">A palavra era</p>
+            <div class="palavras-fim" id="palavrasFim"></div>
             <div class="painel-estatisticas" id="estatisticasFim"></div>
+            <p class="contagem-fim" id="contagemFim" hidden>Próximo desafio em <strong class="contagem"></strong></p>
             <div class="acoes">
                 <button id="btnCompartilhar" class="botao-secundario">Compartilhar</button>
                 <button id="btnReiniciar" class="botao-principal">Jogar de novo</button>
@@ -106,8 +121,7 @@
         <div class="modal-conteudo texto" role="dialog" aria-modal="true" aria-labelledby="tituloComoJogar">
             <button class="fechar" aria-label="Fechar">✕</button>
             <h2 id="tituloComoJogar">Como jogar</h2>
-            <p>Descubra a palavra secreta de 5 letras. São 6 tentativas no fácil, 5 no médio e 4 no difícil.</p>
-            <p>Depois de cada palpite, as letras mudam de cor:</p>
+            <p>Descubra a palavra secreta de 5 letras. Depois de cada palpite, as letras mudam de cor:</p>
 
             <div class="linha linha-mini">
                 <div class="celula verde">T</div><div class="celula">E</div><div class="celula">R</div><div class="celula">R</div><div class="celula">A</div>
@@ -125,6 +139,23 @@
             <p><strong>Vermelho:</strong> a letra V não está na palavra.</p>
 
             <p>As palavras podem ter letras repetidas, como em AMADA. Acentos e cedilha não contam: digite só as letras.</p>
+
+            <h3>Modos de jogo</h3>
+            <p><strong>Diário:</strong> um desafio por dia, igual para todo mundo. Um novo começa à meia-noite.</p>
+            <p><strong>Livre:</strong> jogue quantas vezes quiser e escolha a dificuldade.</p>
+            <p><strong>Dueto e Quarteto:</strong> descubra 2 ou 4 palavras ao mesmo tempo. Cada palpite vale para todas as palavras que faltam, e cada parte de uma tecla mostra a cor da letra em uma das palavras.</p>
+
+            <table class="tabela-tentativas">
+                <caption>Tentativas</caption>
+                <thead>
+                    <tr><th></th><th>Fácil e Diário</th><th>Médio</th><th>Difícil</th></tr>
+                </thead>
+                <tbody>
+                    <tr><th>Solo</th><td>6</td><td>5</td><td>4</td></tr>
+                    <tr><th>Dueto</th><td>7</td><td>6</td><td>5</td></tr>
+                    <tr><th>Quarteto</th><td>9</td><td>8</td><td>7</td></tr>
+                </tbody>
+            </table>
         </div>
     </div>
 
@@ -145,10 +176,12 @@
             <button class="fechar" aria-label="Fechar">✕</button>
             <h2 id="tituloEstatisticas">Estatísticas</h2>
             <div class="painel-estatisticas" id="estatisticasGerais"></div>
+            <p class="subtitulo dica-estatisticas">Cada modo tem as próprias estatísticas.</p>
         </div>
     </div>
 
     <script src="script/palavras.js"></script>
+    <script src="script/logica.js"></script>
     <script src="script/script.js"></script>
     <script src="script/galaxia.js"></script>
 

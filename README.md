@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  Descubra a palavra secreta de 5 letras. Inspirado no <a href="https://term.ooo/">Termo</a> e no <a href="https://www.nytimes.com/games/wordle/index.html">Wordle</a>.
+  Descubra palavras secretas de 5 letras, sozinhas ou de duas e quatro ao mesmo tempo. Inspirado no <a href="https://term.ooo/">Termo</a> e no <a href="https://www.nytimes.com/games/wordle/index.html">Wordle</a>.
 </p>
 
 <p align="center">
@@ -33,14 +33,25 @@ Você tem algumas tentativas para descobrir a palavra. Depois de cada palpite, a
 
 A palavra pode ter letras repetidas, como em *amada*.
 
+## Modos de jogo
+
+- **Diário:** um desafio por dia, o mesmo para todo mundo. O progresso fica salvo, então dá para fechar a página e continuar depois, e um novo desafio começa à meia-noite.
+- **Livre:** quantas partidas quiser, com três níveis de dificuldade.
+- **Solo, Dueto e Quarteto:** uma, duas ou quatro palavras ao mesmo tempo. Cada palpite vale para todas as palavras que faltam, e as teclas se dividem em partes, uma cor para cada palavra.
+
+| Tentativas | Fácil e Diário | Médio | Difícil |
+| --- | --- | --- | --- |
+| Solo | 6 | 5 | 4 |
+| Dueto | 7 | 6 | 5 |
+| Quarteto | 9 | 8 | 7 |
+
 ## Funcionalidades
 
-- Três níveis: fácil (6 tentativas), médio (5) e difícil (4)
 - Mais de 1.100 palavras secretas, todas comuns, e mais de 18 mil palavras aceitas como palpite, com plurais e conjugações
 - Teclado na tela que mostra as letras já usadas, e o teclado do computador aceita letras com acento
 - Letras que viram uma por uma ao revelar o palpite
-- Estatísticas salvas no navegador: partidas, vitórias, sequências e acertos por tentativa
-- Botão para compartilhar o resultado em quadradinhos coloridos, sem entregar a palavra
+- Estatísticas salvas no navegador, separadas por modo: partidas, vitórias, sequências e acertos por tentativa
+- Botão para compartilhar o resultado em quadradinhos coloridos, sem entregar a palavra, com o número do desafio diário
 - Sons gerados pelo próprio navegador, com botão para desligar
 - Funciona no celular e no computador
 - Fundo animado de estrelas, desenhado com Canvas
@@ -66,11 +77,21 @@ e abra `http://localhost:8000`.
 - `script/palavras.js`: as palavras secretas, escolhidas para serem conhecidas
 - `dados/palpites.txt`: todas as palavras de 5 letras aceitas como palpite, uma por linha
 
+O desafio diário embaralha as palavras secretas com uma semente fixa, então todo mundo recebe as mesmas palavras no mesmo dia, e uma palavra só se repete no mesmo modo depois que a lista inteira for usada. Por isso, incluir ou tirar palavras secretas muda os desafios dos dias seguintes.
+
 A lista de palpites vem do dicionário do corretor ortográfico do LibreOffice. Para gerar de novo, use `ferramentas/gerar_palpites.py`. As fontes e licenças estão em [`dados/CREDITOS.md`](dados/CREDITOS.md).
+
+## Testes
+
+As regras do jogo (cores das letras, número do dia e escolha das palavras) ficam em `script/logica.js`, separadas da página, e têm testes em `testes/`. Para rodar, com o Node.js 20 ou mais novo:
+
+```bash
+node --test
+```
 
 ## Tecnologias
 
-HTML, CSS e JavaScript puro, sem bibliotecas. O fundo usa a API Canvas e as estatísticas ficam no `localStorage`.
+HTML, CSS e JavaScript puro, sem bibliotecas. O fundo usa a API Canvas, e as estatísticas e o progresso do desafio diário ficam no `localStorage`. Os testes usam o executor de testes que já vem no Node.js.
 
 ## Autor
 
