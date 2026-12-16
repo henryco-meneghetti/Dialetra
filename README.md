@@ -115,6 +115,10 @@ script/palavras.js    palavras secretas
 dados/palpites.txt    palavras aceitas como palpite
 ferramentas/          script que gera a lista de palpites
 testes/               testes das regras do jogo
+img/                  ícones e imagem de pré-visualização ao compartilhar o link
+manifest.webmanifest  nome e ícone para quem adiciona o jogo à tela inicial do celular
+robots.txt            libera o site para os buscadores e aponta o sitemap
+sitemap.xml           lista das páginas para o Google
 docs/                 imagens deste README
 ```
 
