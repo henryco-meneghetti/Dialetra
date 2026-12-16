@@ -1,13 +1,27 @@
 /* === Cores e medidas === */
 :root {
-    --fundo: #0d0d0d;
-    --cinza: #5f5f5f;
-    --cinza-claro: #8a8a8a;
-    --verde: #16a34a;
-    --amarelo: #f2c200;
-    --vermelho: #dc2626;
-    --tecla-ausente: #2a2a2d;
-    --texto: #ffffff;
+    /* Céu */
+    --fundo: #070814;
+    --painel: rgba(16, 18, 40, 0.92);
+    /* Vidro: células vazias, teclas e botões */
+    --vidro: rgba(170, 180, 255, 0.08);
+    --vidro-forte: rgba(170, 180, 255, 0.16);
+    --vidro-borda: rgba(190, 198, 255, 0.18);
+    --texto: #eef0ff;
+    --texto-suave: #9aa0c8;
+
+    /* Cores das letras. As versões "-claro" fazem o brilho no alto de cada peça. */
+    --verde: #1fb862;
+    --verde-claro: #3fe08a;
+    --amarelo: #f2b705;
+    --amarelo-claro: #ffd84a;
+    --vermelho: #a3203f;
+    --vermelho-claro: #d8435c;
+
+    /* Usadas pelo script nas teclas divididas do Dueto e do Quarteto */
+    --cinza: #343a63;
+    --tecla-ausente: #14162b;
+
     --gap: 6px;
 }
 
@@ -41,12 +55,18 @@ body {
     touch-action: manipulation;
     background-color: var(--fundo);
     color: var(--texto);
-    font-family: 'Orbitron', sans-serif;
+    font-family: 'Exo 2', system-ui, sans-serif;
     overflow: hidden;
 }
 
-button {
+button,
+select {
     font-family: inherit;
+}
+
+:focus-visible {
+    outline: 2px solid #c9ceff;
+    outline-offset: 2px;
 }
 
 .app {
@@ -61,7 +81,7 @@ button {
     --gap-tab: 0px;
     --tecla: clamp(40px, 7.5dvh, 54px);
     /* Altura do topo, do teclado e das margens: o tabuleiro usa o que sobra */
-    --reservado: calc(3 * var(--tecla) + 134px);
+    --reservado: calc(3 * var(--tecla) + 140px);
     --celula: min(62px,
         calc((min(100vw, 1100px) - 16px - var(--tabs-x) * var(--gap-tab) - (var(--cols) - 1 - var(--tabs-x)) * var(--gap)) / var(--cols)),
         calc((100dvh - var(--reservado) - var(--tabs-y) * var(--gap-tab) - (var(--rows) - 1 - var(--tabs-y)) * var(--gap)) / var(--rows)));
@@ -134,13 +154,15 @@ button {
 
 #titulo {
     margin: 0;
+    font-family: 'Orbitron', sans-serif;
     font-size: clamp(22px, 6vw, 34px);
     font-weight: 400;
     letter-spacing: 2px;
-    background: linear-gradient(90deg, var(--cinza), white);
+    background: linear-gradient(90deg, #8d95d6, #ffffff 55%, #c3c9ff);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+    filter: drop-shadow(0 0 14px rgba(150, 160, 255, 0.35));
 }
 
 .containerbotoes {
@@ -150,21 +172,22 @@ button {
 
 .botoes {
     width: 34px;
-    height: 32px;
-    font-size: 16px;
-    border-radius: 8px;
-    background-color: var(--fundo);
-    border: 2px solid var(--cinza);
-    color: var(--cinza-claro);
+    height: 34px;
+    font-size: 15px;
+    border-radius: 50%;
+    background: var(--vidro);
+    border: 1px solid var(--vidro-borda);
+    color: var(--texto-suave);
     cursor: pointer;
     padding: 0;
-    transition: border-color 0.2s, color 0.2s;
+    transition: border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .botoes:hover,
 .botoes:focus-visible {
-    border-color: white;
+    border-color: rgba(220, 225, 255, 0.6);
     color: white;
+    box-shadow: 0 0 14px rgba(150, 160, 255, 0.35);
 }
 
 .linha-modo {
@@ -178,24 +201,23 @@ button {
 /* Botões Diário / Livre */
 .seletor-tipo {
     display: flex;
-    height: 30px;
-    border: 2px solid var(--cinza);
-    border-radius: 8px;
-    overflow: hidden;
+    height: 32px;
+    padding: 2px;
+    background: var(--vidro);
+    border: 1px solid var(--vidro-borda);
+    border-radius: 999px;
 }
 
 .opcao-tipo {
-    background: var(--fundo);
-    color: var(--cinza-claro);
+    background: transparent;
+    color: var(--texto-suave);
     border: none;
-    padding: 0 10px;
-    font-size: 11px;
+    border-radius: 999px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
     transition: background-color 0.2s, color 0.2s;
-}
-
-.opcao-tipo + .opcao-tipo {
-    border-left: 2px solid var(--cinza);
 }
 
 .opcao-tipo:hover,
@@ -204,36 +226,46 @@ button {
 }
 
 .opcao-tipo.ativo {
-    background: var(--cinza);
+    background: rgba(200, 206, 255, 0.22);
     color: white;
 }
 
 .seletor {
-    height: 30px;
-    background: var(--fundo);
-    color: var(--cinza-claro);
-    border: 2px solid var(--cinza);
-    border-radius: 8px;
-    padding: 0 6px;
-    font-family: 'Orbitron', sans-serif;
-    font-size: 11px;
+    height: 32px;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c9ceff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 11px center / 10px 6px no-repeat,
+        var(--vidro);
+    color: var(--texto);
+    border: 1px solid var(--vidro-borda);
+    border-radius: 999px;
+    padding: 0 28px 0 12px;
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.seletor option {
+    background: #15172e;
+    color: var(--texto);
 }
 
 .seletor:hover,
 .seletor:focus-visible {
-    color: white;
-    border-color: white;
+    border-color: rgba(220, 225, 255, 0.6);
 }
 
 .contagem-topo {
-    font-size: 11px;
-    color: var(--cinza-claro);
+    font-size: 13px;
+    color: var(--texto-suave);
     white-space: nowrap;
 }
 
 .contagem-topo .contagem {
     margin-left: 2px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
     color: white;
 }
 
@@ -262,20 +294,29 @@ button {
     gap: var(--gap);
 }
 
+/* Cada célula é uma janelinha de vidro; ao revelar, acende na cor da letra */
 .celula {
     width: var(--celula);
     height: var(--celula);
-    background-color: var(--cinza);
-    border: 2px solid transparent;
+    background: linear-gradient(180deg, rgba(170, 180, 255, 0.11), rgba(170, 180, 255, 0.04));
+    border: 1.5px solid var(--vidro-borda);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: calc(var(--celula) * 0.5);
+    font-family: 'Orbitron', sans-serif;
+    font-size: calc(var(--celula) * 0.48);
     font-weight: 700;
     text-transform: uppercase;
-    border-radius: min(10px, calc(var(--celula) * 0.2));
+    border-radius: min(12px, calc(var(--celula) * 0.22));
     color: var(--texto);
     user-select: none;
+    transition: border-color 0.15s;
+}
+
+/* Letra digitada e ainda não enviada */
+.celula:not(:empty) {
+    border-color: rgba(215, 220, 255, 0.5);
 }
 
 /* No Dueto e no Quarteto, depois de descobrir uma palavra, as linhas que sobraram no tabuleiro dela ficam apagadas */
@@ -289,19 +330,31 @@ button {
 
 .celula.ativa {
     border-color: white;
+    box-shadow: 0 0 12px rgba(170, 180, 255, 0.55), inset 0 0 8px rgba(170, 180, 255, 0.2);
+}
+
+.celula.verde,
+.celula.amarelo,
+.celula.vermelho {
+    border-color: transparent;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .celula.verde {
-    background-color: var(--verde);
+    background: linear-gradient(180deg, var(--verde-claro), var(--verde));
+    box-shadow: 0 0 14px rgba(31, 184, 98, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
 .celula.amarelo {
-    background-color: var(--amarelo);
-    color: #1a1a1a;
+    background: linear-gradient(180deg, var(--amarelo-claro), var(--amarelo));
+    box-shadow: 0 0 14px rgba(242, 183, 5, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    color: #2b2000;
+    text-shadow: none;
 }
 
 .celula.vermelho {
-    background-color: var(--vermelho);
+    background: linear-gradient(180deg, var(--vermelho-claro), var(--vermelho));
+    box-shadow: 0 0 10px rgba(190, 35, 70, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 /* === Animações === */
@@ -347,12 +400,13 @@ button {
     .celula.preenchida,
     .celula.virando,
     .linha.tremendo,
-    .celula.comemorando {
+    .celula.comemorando,
+    .modal-conteudo {
         animation: none;
     }
 }
 
-/* === Rodapé: aviso, botão de nova partida e teclado === */
+/* === Rodapé: aviso e teclado === */
 .rodape {
     width: 100%;
     max-width: 520px;
@@ -365,16 +419,16 @@ button {
 
 #aviso {
     position: absolute;
-    top: -46px;
+    top: -48px;
     left: 50%;
     transform: translateX(-50%);
-    background: white;
-    color: #111;
-    font-family: system-ui, sans-serif;
+    background: #eef0ff;
+    color: #12142c;
     font-weight: 600;
     font-size: 14px;
-    padding: 8px 14px;
-    border-radius: 8px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(150, 160, 255, 0.35);
     white-space: nowrap;
     opacity: 0;
     pointer-events: none;
@@ -403,13 +457,15 @@ button {
     flex: 1;
     max-width: 44px;
     height: var(--tecla);
-    background-color: var(--cinza);
-    border: none;
-    border-radius: 6px;
+    background: linear-gradient(180deg, rgba(190, 198, 255, 0.2), rgba(190, 198, 255, 0.1));
+    border: 1px solid rgba(200, 208, 255, 0.16);
+    border-radius: 9px;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     display: flex;
     justify-content: center;
     align-items: center;
     padding: 0;
+    font-family: 'Orbitron', sans-serif;
     font-size: 15px;
     font-weight: 700;
     color: var(--texto);
@@ -421,11 +477,12 @@ button {
 }
 
 .key:hover {
-    filter: brightness(1.15);
+    filter: brightness(1.2);
 }
 
 .key:active {
-    transform: scale(0.94);
+    transform: translateY(1px) scale(0.95);
+    box-shadow: none;
 }
 
 .key.action {
@@ -434,24 +491,33 @@ button {
     font-size: 18px;
 }
 
+.key.verde,
+.key.amarelo {
+    border-color: transparent;
+}
+
 .key.verde {
-    background-color: var(--verde);
+    background: linear-gradient(180deg, var(--verde-claro), var(--verde));
 }
 
 .key.amarelo {
-    background-color: var(--amarelo);
-    color: #1a1a1a;
+    background: linear-gradient(180deg, var(--amarelo-claro), var(--amarelo));
+    color: #2b2000;
 }
 
+/* Letra que não está em nenhuma palavra: a tecla quase some */
 .key.cinza {
-    background-color: var(--tecla-ausente);
-    color: #777;
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.05);
+    box-shadow: none;
+    color: rgba(200, 206, 240, 0.28);
 }
 
 /* Dueto e Quarteto: cada parte da tecla tem a cor da letra em um tabuleiro.
    As cores --c1 a --c4 são definidas pelo script. */
 .key.dividida-2,
 .key.dividida-4 {
+    border-color: transparent;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
@@ -479,35 +545,36 @@ button {
 .botao-principal,
 .botao-secundario {
     border: none;
-    border-radius: 10px;
-    padding: 12px 18px;
-    font-size: 13px;
+    border-radius: 999px;
+    padding: 12px 20px;
+    font-size: 14px;
     font-weight: 700;
     cursor: pointer;
-    transition: filter 0.2s;
+    transition: filter 0.2s, box-shadow 0.2s;
 }
 
 .botao-principal {
-    background: var(--verde);
+    background: linear-gradient(180deg, var(--verde-claro), var(--verde));
     color: white;
+    box-shadow: 0 0 16px rgba(31, 184, 98, 0.35);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .botao-secundario {
-    background: transparent;
+    background: var(--vidro);
     color: white;
-    border: 2px solid var(--cinza);
+    border: 1px solid var(--vidro-borda);
 }
 
 .botao-principal:hover,
 .botao-secundario:hover {
-    filter: brightness(1.15);
+    filter: brightness(1.12);
 }
 
 .botao-principal.pequeno {
-    height: 30px;
-    padding: 0 12px;
-    font-size: 11px;
-    border-radius: 8px;
+    height: 32px;
+    padding: 0 14px;
+    font-size: 13px;
 }
 
 /* === Modais === */
@@ -517,13 +584,11 @@ button {
     display: flex;
     justify-content: center;
     align-items: center;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(3, 4, 12, 0.6);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     padding: 16px;
     z-index: 9999;
-}
-
-.modal[hidden] {
-    display: none;
 }
 
 .modal-conteudo {
@@ -532,43 +597,46 @@ button {
     max-width: 400px;
     max-height: 90%;
     overflow-y: auto;
-    background: var(--fundo);
+    background: var(--painel);
+    border: 1px solid var(--vidro-borda);
     padding: 28px 24px 24px;
-    border-radius: 14px;
+    border-radius: 20px;
     text-align: center;
-    box-shadow: 0 0 24px #ffffff40;
-    animation: aparecer 0.2s ease-out;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(120, 130, 255, 0.15);
+    animation: aparecer 0.22s ease-out;
 }
 
 .modal-conteudo h2 {
     margin: 0 0 14px;
-    font-size: 18px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
 }
 
 .modal-conteudo.texto {
     text-align: left;
-    font-family: system-ui, sans-serif;
     font-size: 15px;
-    line-height: 1.5;
+    line-height: 1.55;
 }
 
 .modal-conteudo.texto h2 {
-    font-family: 'Orbitron', sans-serif;
     text-align: center;
 }
 
 .modal-conteudo a {
-    color: white;
+    color: #c9ceff;
 }
 
 .fechar {
     position: absolute;
-    top: 10px;
+    top: 12px;
     right: 12px;
-    background: none;
-    border: none;
-    color: var(--cinza-claro);
-    font-size: 18px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--vidro);
+    border: 1px solid var(--vidro-borda);
+    color: var(--texto-suave);
+    font-size: 14px;
     cursor: pointer;
 }
 
@@ -578,14 +646,13 @@ button {
 
 .subtitulo {
     margin: 0 0 8px;
-    color: var(--cinza-claro);
-    font-size: 12px;
+    color: var(--texto-suave);
+    font-size: 13px;
 }
 
 .modal-conteudo h3 {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 13px;
-    margin: 20px 0 6px;
+    font-size: 15px;
+    margin: 22px 0 6px;
 }
 
 .linha-mini {
@@ -597,7 +664,7 @@ button {
     width: 38px;
     height: 38px;
     font-size: 18px;
-    border-radius: 8px;
+    border-radius: 9px;
 }
 
 /* Palavras secretas no fim da partida: duas por linha no Dueto e no Quarteto */
@@ -616,16 +683,17 @@ button {
     width: 26px;
     height: 26px;
     font-size: 13px;
-    border-radius: 6px;
+    border-radius: 7px;
 }
 
 .contagem-fim {
     margin: 14px 0 0;
-    font-size: 12px;
-    color: var(--cinza-claro);
+    font-size: 13px;
+    color: var(--texto-suave);
 }
 
 .contagem-fim strong {
+    font-family: 'Orbitron', sans-serif;
     color: white;
 }
 
@@ -638,13 +706,13 @@ button {
     flex-wrap: wrap;
     gap: 10px;
     justify-content: center;
-    margin-top: 18px;
+    margin-top: 20px;
 }
 
 .tabela-tentativas {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: 14px;
     margin-top: 10px;
 }
 
@@ -656,8 +724,8 @@ button {
 
 .tabela-tentativas th,
 .tabela-tentativas td {
-    padding: 4px 6px;
-    border-bottom: 1px solid #ffffff20;
+    padding: 5px 6px;
+    border-bottom: 1px solid rgba(190, 198, 255, 0.12);
     text-align: center;
 }
 
@@ -666,8 +734,8 @@ button {
 }
 
 @keyframes aparecer {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: none; }
 }
 
 /* === Estatísticas === */
@@ -677,30 +745,30 @@ button {
 
 .rotulo-estatisticas {
     margin: 0 0 12px;
-    font-size: 11px;
-    color: var(--cinza-claro);
-    letter-spacing: 1px;
+    font-size: 13px;
+    color: var(--texto-suave);
 }
 
 .numeros {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 6px;
-    margin-bottom: 18px;
+    margin-bottom: 20px;
 }
 
 .numero strong {
     display: block;
+    font-family: 'Orbitron', sans-serif;
     font-size: 26px;
 }
 
 .numero span {
-    font-size: 10px;
-    color: var(--cinza-claro);
+    font-size: 12px;
+    color: var(--texto-suave);
 }
 
 .distribuicao h3 {
-    font-size: 12px;
+    font-size: 14px;
     margin: 0 0 8px;
     text-align: left;
 }
@@ -709,23 +777,25 @@ button {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 4px 0;
-    font-size: 12px;
+    margin: 5px 0;
+    font-size: 13px;
 }
 
 .barra span {
     width: 10px;
+    color: var(--texto-suave);
 }
 
 .barra div {
-    min-width: 24px;
-    background: var(--cinza);
-    padding: 2px 6px;
+    min-width: 26px;
+    background: var(--vidro-forte);
+    padding: 2px 8px;
     text-align: right;
     font-weight: 700;
-    border-radius: 4px;
+    border-radius: 6px;
 }
 
 .barra.destaque div {
-    background: var(--verde);
+    background: linear-gradient(90deg, var(--verde), var(--verde-claro));
+    box-shadow: 0 0 12px rgba(31, 184, 98, 0.35);
 }
