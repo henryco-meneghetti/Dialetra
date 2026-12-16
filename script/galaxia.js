@@ -33,7 +33,6 @@
     // menor e esticado, o que não se nota num degradê com grão, e cada quadro custa o mesmo
     // que num celular.
     const LIMITE_PIXELS = 1200000;
-    const LIMITE_PIXELS_LEVE = 600000; // no modo leve, o céu parado pode ser ainda menor
     const LIMITE_PIXELS_CAMADA = 2500000; // constelação e buraco negro têm letras: um pouco mais nítidos
     let escala = 1;
     let escalaCamada = 1;
@@ -47,10 +46,6 @@
     let modoCeu = false;    // tela "Ver meu céu" aberta
     let brilhoEstrelas = 1; // as estrelas ficam mais fracas de dia
     let horaFixa = null;    // para testes: força um horário
-    let leve = false;       // modo leve: céu parado, sem estrelas cadentes
-
-    // Quando nada se mexe (reduzir movimento ou modo leve), o céu é desenhado só quando muda
-    const parado = () => reduzirMovimento || leve;
 
     // ---------------- CORES DE CADA HORÁRIO ---------------- //
     // ceu: alto, meio e horizonte do degradê; montanhas: do fundo para a frente
@@ -120,7 +115,7 @@
         largura = window.innerWidth;
         altura = window.innerHeight;
         const area = Math.max(1, largura * altura);
-        escala = Math.min(densidade, 1.5, Math.sqrt((leve ? LIMITE_PIXELS_LEVE : LIMITE_PIXELS) / area));
+        escala = Math.min(densidade, 1.5, Math.sqrt(LIMITE_PIXELS / area));
         escalaCamada = Math.min(densidade, 2, Math.sqrt(LIMITE_PIXELS_CAMADA / area));
         const ajustar = (tela, e) => {
             tela.width = Math.round(largura * e);
@@ -172,7 +167,7 @@
         brilhoEstrelas = fase.estrelas;
         desenharFundo(fase, hora);
         desenharFrente(fase);
-        if (parado()) desenharQuadro();
+        if (reduzirMovimento) desenharQuadro();
     }
 
     // ---------------- FUNDO: DEGRADÊ, NEBULOSA, SOL E LUA ---------------- //
@@ -335,7 +330,7 @@
     // ---------------- ESTRELAS CADENTES ---------------- //
 
     function estrelaCadente(x, y) {
-        if (parado()) return;
+        if (reduzirMovimento) return;
         const angulo = Math.PI * (0.15 + Math.random() * 0.2);
         const velocidade = 9 + Math.random() * 7;
         cadentes.push({
@@ -369,17 +364,17 @@
 
     function definirEstrelas(registros) {
         especiais = registros.map(registro => ({ ...lugarNoCeu(registro), registro, chegada: 0 }));
-        if (parado()) desenharQuadro();
+        if (reduzirMovimento) desenharQuadro();
     }
 
     function adicionarEstrela(registro, comBrilho) {
         especiais.push({ ...lugarNoCeu(registro), registro, chegada: comBrilho ? 1 : 0 });
-        if (parado()) desenharQuadro();
+        if (reduzirMovimento) desenharQuadro();
     }
 
     function verCeu(ligado) {
         modoCeu = ligado;
-        if (parado()) desenharQuadro();
+        if (reduzirMovimento) desenharQuadro();
     }
 
     // Estrela do seu céu mais perto de um ponto da tela, dentro do raio
@@ -439,7 +434,7 @@
     function desenharEstrelaEspecial(e, tempo) {
         const x = e.x * largura;
         const y = e.y * altura;
-        const pulso = parado() ? 1 : 0.8 + 0.2 * Math.sin(tempo * 1.6 + e.fase);
+        const pulso = reduzirMovimento ? 1 : 0.8 + 0.2 * Math.sin(tempo * 1.6 + e.fase);
         // De dia as suas estrelas também ficam mais fracas, mas nunca somem
         const forca = Math.max(0.55, brilhoEstrelas);
         const { tela, lado } = desenhoDeEstrela(modoCeu);
@@ -447,8 +442,7 @@
         ctx.drawImage(tela, x - lado / 2, y - lado / 2, lado, lado);
         ctx.globalAlpha = 1;
 
-        // Anel que se abre quando a estrela acaba de chegar (só com o céu animado)
-        if (parado()) e.chegada = 0;
+        // Anel que se abre quando a estrela acaba de chegar
         if (e.chegada > 0) {
             ctx.strokeStyle = `rgba(220,226,255,${e.chegada})`;
             ctx.lineWidth = 1.5;
@@ -715,7 +709,7 @@
         const intensidade = brilhoEstrelas * (modoCeu ? 0.45 : 1);
 
         for (const e of estrelas) {
-            const piscar = parado() ? 0.75 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(tempo * e.velocidade + e.fase));
+            const piscar = reduzirMovimento ? 0.75 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(tempo * e.velocidade + e.fase));
             const lado = e.tamanho * 3.2;
             ctx.globalAlpha = intensidade * e.brilho * piscar;
             ctx.drawImage(pontosDeLuz[e.cor], e.x * largura - lado / 2, e.y * altura - lado / 2, lado, lado);
@@ -764,22 +758,13 @@
     function animar(agora) {
         quadro++;
         const jogoAnimando = agora < esperarAte;
-        if (!leve && (cadentes.length || (!jogoAnimando && quadro % 2 === 0))) desenharQuadro();
+        if (cadentes.length || (!jogoAnimando && quadro % 2 === 0)) desenharQuadro();
         if (animacoes.length) desenharAnimacoes(agora);
         requestAnimationFrame(animar);
     }
 
     function segurar(ms) {
         esperarAte = Math.max(esperarAte, performance.now() + ms);
-    }
-
-    // Modo leve: o céu para de piscar, não passam estrelas cadentes e a resolução cai.
-    // A constelação e o buraco negro continuam, porque são momentos curtos.
-    function modoLeve(ligado) {
-        leve = ligado;
-        cadentes = [];
-        redimensionar();
-        desenharQuadro();
     }
 
     window.addEventListener("resize", redimensionar);
@@ -797,7 +782,6 @@
         estrelaPerto,
         verCeu,
         segurar,
-        modoLeve,
         // Para testes e para conferir as cores: força um horário (ou null para voltar ao relógio)
         mostrarHorario(data) {
             horaFixa = data ? new Date(data) : null;
