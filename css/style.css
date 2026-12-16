@@ -865,6 +865,37 @@ select {
     border-radius: 6px;
 }
 
+/* === Proteção de desempenho ===
+   Classes postas pelo script só em aparelhos que não dão conta dos efeitos.
+   Nível 1: sem o brilho desfocado em volta das peças e dos botões. */
+.economia-1 .celula.verde,
+.economia-1 .celula.amarelo,
+.economia-1 .celula.vermelho {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.economia-1 .celula.ativa,
+.economia-1 .botao-principal,
+.economia-1 .barra.destaque div {
+    box-shadow: none;
+}
+
+/* Nível 2: também sem feixe de luz, clarão, pulinho da revelação e sombras nas letras */
+.economia-2 .linha.varrendo::after,
+.economia-2 .celula.acendendo::after {
+    display: none;
+}
+
+.economia-2 .celula.acendendo {
+    animation: none;
+}
+
+.economia-2 .celula,
+.economia-2 .key,
+.economia-2 #titulo span {
+    text-shadow: none;
+}
+
 /* === Seu céu === */
 #constelacaoCanvas {
     position: fixed;
