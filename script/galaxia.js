@@ -28,15 +28,18 @@
     const fundo = document.createElement("canvas");
     const frente = document.createElement("canvas");
 
-    // Resolução do céu: no máximo 1,5x, mesmo em celulares com tela de densidade 3,
-    // o que deixa o desenho até 4 vezes mais leve sem diferença visível num degradê.
+    // Resolução do céu: no máximo 1,5x, mesmo em celulares com tela de densidade 3, e no
+    // máximo LIMITE_PIXELS no total. Numa tela grande de computador o céu é desenhado um pouco
+    // menor e esticado, o que não se nota num degradê com grão, e cada quadro custa o mesmo
+    // que num celular.
+    const LIMITE_PIXELS = 1200000;
+    const LIMITE_PIXELS_CAMADA = 2500000; // constelação e buraco negro têm letras: um pouco mais nítidos
     let escala = 1;
-    let escalaCamada = 1; // constelação e buraco negro, que têm letras
+    let escalaCamada = 1;
 
     let largura = 0;
     let altura = 0;
     let estrelas = [];
-    let gruposDeEstrelas = []; // estrelas já desenhadas, em grupos que piscam juntos
     let cadentes = [];
     let especiais = [];     // estrelas do seu céu: { x, y, fase, registro, chegada }
     let animacoes = [];     // constelações e buraco negro acontecendo agora
@@ -109,10 +112,11 @@
 
     function redimensionar() {
         const densidade = window.devicePixelRatio || 1;
-        escala = Math.min(densidade, 1.5);
-        escalaCamada = Math.min(densidade, 2);
         largura = window.innerWidth;
         altura = window.innerHeight;
+        const area = Math.max(1, largura * altura);
+        escala = Math.min(densidade, 1.5, Math.sqrt(LIMITE_PIXELS / area));
+        escalaCamada = Math.min(densidade, 2, Math.sqrt(LIMITE_PIXELS_CAMADA / area));
         const ajustar = (tela, e) => {
             tela.width = Math.round(largura * e);
             tela.height = Math.round(altura * e);
@@ -122,7 +126,6 @@
         ctx.setTransform(escala, 0, 0, escala, 0, 0);
         ctxCamada.setTransform(escalaCamada, 0, 0, escalaCamada, 0, 0);
         if (!estrelas.length) criarEstrelas();
-        desenharGruposDeEstrelas();
         atualizarCeu();
     }
 
@@ -134,31 +137,27 @@
             y: Math.random() * 0.85,
             tamanho: Math.random() * 1.4 + 0.3,
             brilho: 0.35 + Math.random() * 0.65,
-            cor: CORES_ESTRELA[Math.floor(Math.random() * CORES_ESTRELA.length)]
+            cor: Math.floor(Math.random() * CORES_ESTRELA.length),
+            velocidade: 0.5 + Math.random() * 1.5,
+            fase: Math.random() * Math.PI * 2
         }));
     }
 
-    // Em vez de desenhar centenas de estrelas a cada quadro, elas são desenhadas uma vez em
-    // quatro telas separadas. Cada grupo pisca no seu ritmo, mudando só a transparência.
-    const QUANTIDADE_GRUPOS = 4;
-
-    function desenharGruposDeEstrelas() {
-        gruposDeEstrelas = Array.from({ length: QUANTIDADE_GRUPOS }, (_, g) => {
-            const tela = document.createElement("canvas");
-            tela.width = canvas.width;
-            tela.height = canvas.height;
-            const c = tela.getContext("2d");
-            c.setTransform(escala, 0, 0, escala, 0, 0);
-            estrelas.forEach((e, i) => {
-                if (i % QUANTIDADE_GRUPOS !== g) return;
-                c.fillStyle = `rgba(${e.cor},${e.brilho})`;
-                c.beginPath();
-                c.arc(e.x * largura, e.y * altura, e.tamanho, 0, Math.PI * 2);
-                c.fill();
-            });
-            return { tela, velocidade: 0.6 + g * 0.35, fase: g * 1.7 };
-        });
-    }
+    // Cada estrela é uma imagem pequena já pronta (um ponto de luz em cada cor),
+    // carimbada no lugar dela com a transparência do momento. É bem mais barato que
+    // desenhar um círculo novo a cada quadro.
+    const pontosDeLuz = CORES_ESTRELA.map(cor => {
+        const tela = document.createElement("canvas");
+        tela.width = tela.height = 16;
+        const c = tela.getContext("2d");
+        const luz = c.createRadialGradient(8, 8, 0, 8, 8, 8);
+        luz.addColorStop(0, `rgba(${cor},1)`);
+        luz.addColorStop(0.35, `rgba(${cor},0.9)`);
+        luz.addColorStop(1, `rgba(${cor},0)`);
+        c.fillStyle = luz;
+        c.fillRect(0, 0, 16, 16);
+        return tela;
+    });
 
     // Redesenha o fundo e a frente com as cores e a posição do sol ou da lua de agora
     function atualizarCeu() {
@@ -709,10 +708,11 @@
         // Na tela "Ver meu céu", as estrelas comuns ficam mais fracas
         const intensidade = brilhoEstrelas * (modoCeu ? 0.45 : 1);
 
-        for (const grupo of gruposDeEstrelas) {
-            const piscar = reduzirMovimento ? 0.75 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(tempo * grupo.velocidade + grupo.fase));
-            ctx.globalAlpha = intensidade * piscar;
-            ctx.drawImage(grupo.tela, 0, 0, largura, altura);
+        for (const e of estrelas) {
+            const piscar = reduzirMovimento ? 0.75 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(tempo * e.velocidade + e.fase));
+            const lado = e.tamanho * 3.2;
+            ctx.globalAlpha = intensidade * e.brilho * piscar;
+            ctx.drawImage(pontosDeLuz[e.cor], e.x * largura - lado / 2, e.y * altura - lado / 2, lado, lado);
         }
         ctx.globalAlpha = 1;
 
