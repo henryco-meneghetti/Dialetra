@@ -407,7 +407,7 @@ document.addEventListener("DOMContentLoaded", () => {
         app.dataset.modo = partida.modo;
         app.style.setProperty("--tentativas", partida.maxTentativas);
         areaJogo.innerHTML = "";
-        areaJogo.classList.remove("celebrando");
+        areaJogo.classList.remove("em-cena");
 
         const varios = partida.secretas.length > 1;
         tabuleiros = partida.secretas.map((_, t) => {
@@ -609,9 +609,9 @@ document.addEventListener("DOMContentLoaded", () => {
             novas.forEach(({ t }) => tabuleiros[t].linhas[partida.resolvidas[t]].classList.add("vencedora"));
             setTimeout(() => {
                 if (esta !== partida) return;
-                areaJogo.classList.add("celebrando");
+                areaJogo.classList.add("em-cena");
                 ceu.constelacao(grupos, () => {
-                    areaJogo.classList.remove("celebrando");
+                    areaJogo.classList.remove("em-cena");
                     if (esta === partida) mostrarFimJogo();
                 });
             }, 450); // espera as peças começarem a pular
@@ -619,7 +619,39 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (ceu) novas.forEach(({ registro }) => ceu.adicionarEstrela(registro, false));
+
+        // Derrota: as letras da última tentativa caem num buraco negro e a palavra certa sai dele
+        if (!venceu && ceu && !reduzirMovimento) {
+            const ultima = partida.maxTentativas - 1;
+            const faltaram = abertos();
+            const linhas = faltaram.map(t => tabuleiros[t].linhas[ultima]);
+            const letras = linhas.flatMap(linha => Array.from(linha.children).map(celula => {
+                const r = celula.getBoundingClientRect();
+                return { x: r.left + r.width / 2, y: r.top + r.height / 2, letra: celula.textContent, cor: corDaCelula(celula), tamanho: r.width };
+            }));
+            const area = areaJogo.getBoundingClientRect();
+            const centro = { x: area.left + area.width / 2, y: area.top + area.height * 0.55 };
+            setTimeout(() => {
+                if (esta !== partida) return;
+                areaJogo.classList.add("em-cena");
+                linhas.forEach(linha => linha.classList.add("engolida"));
+                ceu.buracoNegro({ centro, letras, palavras: faltaram.map(t => partida.secretas[t]) }, () => {
+                    areaJogo.classList.remove("em-cena");
+                    linhas.forEach(linha => linha.classList.remove("engolida"));
+                    if (esta === partida) mostrarFimJogo();
+                });
+            }, 350);
+            return;
+        }
+
         setTimeout(() => { if (esta === partida) mostrarFimJogo(); }, venceu ? 300 : 500);
+    }
+
+    function corDaCelula(celula) {
+        if (celula.classList.contains("verde")) return "#1fb862";
+        if (celula.classList.contains("amarelo")) return "#f2b705";
+        if (celula.classList.contains("vermelho")) return "#a3203f";
+        return "#343a63";
     }
 
     // Centro de cada peça da linha em que a palavra do tabuleiro t foi descoberta
