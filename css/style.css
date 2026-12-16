@@ -354,13 +354,18 @@ select {
     border-color: rgba(215, 220, 255, 0.5);
 }
 
-/* Enquanto a constelação da vitória está na tela, só a linha certa continua acesa */
+/* Durante a constelação da vitória e o buraco negro da derrota, o tabuleiro escurece
+   (só a linha certa continua acesa) e a última tentativa some dentro do buraco negro */
 .containerpalavras .linha {
     transition: opacity 0.5s ease;
 }
 
-.containerpalavras.celebrando .linha:not(.vencedora) {
+.containerpalavras.em-cena .linha:not(.vencedora) {
     opacity: 0.2;
+}
+
+.containerpalavras.em-cena .linha.engolida {
+    opacity: 0;
 }
 
 /* No Dueto e no Quarteto, depois de descobrir uma palavra, as linhas que sobraram no tabuleiro dela ficam apagadas */

@@ -103,8 +103,19 @@
         return embaralhar(candidatas, aleatorio).slice(0, quantidade);
     }
 
+    // Fase da lua entre 0 e 1: 0 é lua nova, 0,25 quarto crescente, 0,5 cheia e 0,75 quarto minguante.
+    // Conta os dias desde uma lua nova conhecida (6/1/2000, 18h14 UTC) e divide pelo mês lunar.
+    const LUA_NOVA_REFERENCIA = Date.UTC(2000, 0, 6, 18, 14);
+    const MES_LUNAR = 29.530588853;
+
+    function faseDaLua(data = new Date()) {
+        const dias = (data.getTime() - LUA_NOVA_REFERENCIA) / UM_DIA;
+        return (((dias / MES_LUNAR) % 1) + 1) % 1;
+    }
+
     const api = {
         TAMANHO,
+        faseDaLua,
         verificarPalavra,
         numeroDoDia,
         msAteAmanha,

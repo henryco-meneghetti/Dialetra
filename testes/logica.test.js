@@ -68,3 +68,12 @@ test("modo livre sorteia palavras diferentes e evita as anteriores", () => {
         escolhidas.forEach(p => assert.ok(!anteriores.includes(p)));
     }
 });
+
+test("fase da lua bate com luas nova e cheia conhecidas", () => {
+    const distancia = (a, b) => Math.min(Math.abs(a - b), 1 - Math.abs(a - b));
+    // Lua nova em 11/1/2024 às 11h57 UTC e lua cheia em 25/1/2024 às 17h54 UTC
+    assert.ok(distancia(logica.faseDaLua(new Date(Date.UTC(2024, 0, 11, 11, 57))), 0) < 0.02);
+    assert.ok(distancia(logica.faseDaLua(new Date(Date.UTC(2024, 0, 25, 17, 54))), 0.5) < 0.02);
+    // Lua cheia em 4/12/2025 às 23h14 UTC
+    assert.ok(distancia(logica.faseDaLua(new Date(Date.UTC(2025, 11, 4, 23, 14))), 0.5) < 0.02);
+});

@@ -57,7 +57,9 @@ A palavra pode ter letras repetidas, como em *amada*.
 - Botão para compartilhar o resultado em quadradinhos coloridos, sem entregar a palavra, com o número do desafio diário
 - Sons gerados pelo próprio navegador, com botão para desligar
 - Funciona no celular e no computador
-- Fundo de galáxia com nebulosa e estrelas cadentes, desenhado com Canvas
+- **Céu que muda com a hora:** degradê de madrugada, manhã, tarde, fim de tarde e noite, com o sol fazendo o caminho pelo céu de dia e a lua na fase real à noite (vista do hemisfério sul), montanhas em camadas e um grão leve de filme
+- **Buraco negro na derrota:** as letras da última tentativa são engolidas e a palavra certa sai dele acendendo
+- Estrelas cadentes ao descobrir uma palavra no Dueto e no Quarteto
 
 ## Como rodar
 
@@ -86,7 +88,7 @@ A lista de palpites vem do dicionário do corretor ortográfico do LibreOffice. 
 
 ## Testes
 
-As regras do jogo (cores das letras, número do dia e escolha das palavras) ficam em `script/logica.js`, separadas da página, e têm testes em `testes/`. Para rodar, com o Node.js 20 ou mais novo:
+As regras do jogo (cores das letras, número do dia, escolha das palavras e fase da lua) ficam em `script/logica.js`, separadas da página, e têm testes em `testes/`. Para rodar, com o Node.js 20 ou mais novo:
 
 ```bash
 node --test
