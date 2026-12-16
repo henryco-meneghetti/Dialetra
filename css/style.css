@@ -865,67 +865,6 @@ select {
     border-radius: 6px;
 }
 
-/* === Modo leve e Quarteto ===
-   O brilho em volta das peças é desenhado com sombras desfocadas, que pesam para a placa de
-   vídeo quando há muitas peças. No Quarteto (até 180 peças) elas ficam sempre sem esse brilho;
-   no modo leve, todas ficam, e o feixe de luz e o pulinho da revelação também saem. */
-.app[data-modo="quarteto"] .celula.verde,
-.app[data-modo="quarteto"] .celula.amarelo,
-.app[data-modo="quarteto"] .celula.vermelho,
-.leve .celula.verde,
-.leve .celula.amarelo,
-.leve .celula.vermelho {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-
-.app[data-modo="quarteto"] .celula.ativa,
-.leve .celula.ativa {
-    box-shadow: none;
-}
-
-.leve .linha.varrendo::after,
-.leve .celula.acendendo::after {
-    display: none;
-}
-
-.leve .celula.acendendo {
-    animation: none;
-}
-
-.leve .botao-principal,
-.leve .barra.destaque div {
-    box-shadow: none;
-}
-
-.leve #titulo span {
-    animation: none;
-    text-shadow: none;
-}
-
-.opcao-leve {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    margin-top: 18px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(190, 198, 255, 0.12);
-    font-size: 14px;
-    color: var(--texto-suave);
-    cursor: pointer;
-}
-
-.opcao-leve strong {
-    color: var(--texto);
-}
-
-.opcao-leve input {
-    width: 20px;
-    height: 20px;
-    margin: 2px 0 0;
-    accent-color: var(--verde);
-    flex: none;
-}
-
 /* === Seu céu === */
 #constelacaoCanvas {
     position: fixed;

@@ -233,63 +233,6 @@ document.addEventListener("DOMContentLoaded", () => {
         abrirModal(modalComoJogar);
     }
 
-    // ---------------- MODO LEVE ---------------- //
-    // Desliga os efeitos mais pesados (céu piscando, estrelas cadentes, brilho em volta das
-    // peças e feixe de luz) para computadores e celulares mais lentos. A pessoa pode ligar e
-    // desligar em "Sobre o jogo". Se ela nunca escolheu e o jogo estiver travando, ele liga sozinho.
-
-    const caixaLeve = document.getElementById("modoLeve");
-    let escolhaLeve = lerLocal("dialetraLeve", null); // true, false ou null (nunca escolheu)
-    let leveLigado = escolhaLeve === true;
-
-    function aplicarModoLeve() {
-        document.documentElement.classList.toggle("leve", leveLigado);
-        caixaLeve.checked = leveLigado;
-        if (window.ceuDialetra) window.ceuDialetra.modoLeve(leveLigado);
-    }
-    aplicarModoLeve();
-
-    caixaLeve.addEventListener("change", () => {
-        leveLigado = caixaLeve.checked;
-        escolhaLeve = leveLigado;
-        salvarLocal("dialetraLeve", leveLigado);
-        aplicarModoLeve();
-    });
-
-    // Mede o tempo entre quadros. Se mais de um terço dos quadros de uma janela de 2 segundos
-    // demorar mais que o dobro do normal, o aparelho não está dando conta: liga o modo leve.
-    function vigiarDesempenho() {
-        if (escolhaLeve !== null || reduzirMovimento) return;
-        let ultimo = 0;
-        let quadros = 0;
-        let lentos = 0;
-        const medir = agora => {
-            if (escolhaLeve !== null) return;
-            const intervalo = ultimo ? agora - ultimo : 0;
-            ultimo = agora;
-            // Pausas longas (aba escondida, janela minimizada) não contam
-            if (intervalo > 0 && intervalo < 250 && !document.hidden) {
-                quadros++;
-                if (intervalo > 28) lentos++;
-                if (quadros >= 120) {
-                    if (lentos / quadros > 0.33) {
-                        leveLigado = true;
-                        escolhaLeve = true;
-                        salvarLocal("dialetraLeve", true);
-                        aplicarModoLeve();
-                        mostrarAviso("Modo leve ligado para o jogo rodar melhor");
-                        return;
-                    }
-                    quadros = 0;
-                    lentos = 0;
-                }
-            }
-            requestAnimationFrame(medir);
-        };
-        requestAnimationFrame(medir);
-    }
-    setTimeout(vigiarDesempenho, 3000);
-
     // ---------------- TIPO, MODO E DIFICULDADE ---------------- //
 
     botoesTipo.forEach(botao => {
@@ -500,8 +443,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function digitarLetra(letra) {
         if (!jogoAtivo || revelando) return;
-        // Enquanto a pessoa digita, o céu fica parado; volta a piscar quando ela para
-        if (window.ceuDialetra) window.ceuDialetra.segurar(1500);
+        if (window.ceuDialetra) window.ceuDialetra.segurar(150);
         rascunho[colunaAtual] = letra;
         desenharRascunho(colunaAtual);
         tocarTecla();
@@ -624,7 +566,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
         const linha = celulas[0].parentElement;
-        if (window.ceuDialetra) window.ceuDialetra.segurar(PRIMEIRA_LETRA + (TAMANHO - 1) * ENTRE_LETRAS + 1500);
+        if (window.ceuDialetra) window.ceuDialetra.segurar(PRIMEIRA_LETRA + (TAMANHO - 1) * ENTRE_LETRAS + 500);
         linha.style.setProperty("--varredura", `${DURACAO_FEIXE}ms`);
         linha.classList.add("varrendo");
         celulas.forEach((celula, i) => {
