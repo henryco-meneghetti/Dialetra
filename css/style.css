@@ -1,3 +1,49 @@
+/* === Fontes ===
+   Os arquivos ficam no próprio site (pasta fontes/), e não no Google Fonts: o jogo abre
+   sem internet desde a primeira visita e não depende de outro servidor para carregar.
+   Orbitron e Exo 2 usam a licença SIL Open Font License (fontes/OFL-*.txt). */
+@font-face {
+    font-family: 'Exo 2';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fontes/exo-2-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Exo 2';
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fontes/exo-2-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Exo 2';
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fontes/exo-2-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Orbitron';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fontes/orbitron-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Orbitron';
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fontes/orbitron-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Orbitron';
+    font-weight: 900;
+    font-display: swap;
+    src: url('../fontes/orbitron-latin-900-normal.woff2') format('woff2');
+}
+
 /* === Cores e medidas === */
 :root {
     /* Céu */
@@ -912,7 +958,8 @@ body.vendo-ceu .app {
     pointer-events: none;
 }
 
-.dica-ceu {
+.dica-ceu,
+.bloco-instalar {
     margin-top: 16px;
     padding-top: 14px;
     border-top: 1px solid rgba(190, 198, 255, 0.12);
@@ -922,6 +969,17 @@ body.vendo-ceu .app {
 
 .dica-ceu p {
     margin: 0 0 6px;
+}
+
+.bloco-instalar {
+    text-align: center;
+}
+
+.bloco-instalar p {
+    margin: 0 0 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: left;
 }
 
 .botao-texto {

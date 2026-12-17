@@ -87,6 +87,15 @@ O jogo foi ajustado para rodar a 60 quadros por segundo no celular e no computad
 - As animações curtas (pulinho ao digitar, tremor de palavra inválida, pulo da vitória) usam a Web Animations API, sem forçar o navegador a recalcular a página a cada tecla.
 - **Proteção invisível:** se o aparelho não der conta e o jogo cair para menos de uns 25 quadros por segundo, ele alivia o visual sozinho, sem aviso. Primeiro tira o brilho em volta das peças; se ainda não bastar, o céu para de piscar e saem o feixe de luz e as sombras das letras. Em aparelhos normais nada muda.
 
+## Instalar como app
+
+O Dialetra pode ser instalado no celular e no computador, sem loja de aplicativos. Instalado, ele ganha um ícone na tela inicial, abre em tela cheia e funciona sem internet.
+
+- **Android e computador (Chrome ou Edge):** o navegador oferece "Instalar app", e o botão "Instalar o jogo" também aparece em "Sobre o jogo" (ⓘ).
+- **iPhone (Safari):** toque em Compartilhar e depois em "Adicionar à Tela de Início".
+
+Por trás, um service worker (`sw.js`) guarda uma cópia dos arquivos do jogo no aparelho já na primeira visita. Com internet, o jogo sempre busca a versão mais nova e atualiza essa cópia, então cada deploy chega na hora. Sem internet, ou com a rede lenta demais, ele usa a cópia guardada. As fontes ficam no próprio site, em `fontes/`, para o jogo não depender de outro servidor.
+
 ## Como rodar localmente
 
 Não precisa instalar nada. Baixe o repositório e abra o `index.html` no navegador:
@@ -101,7 +110,7 @@ Aberto direto do computador, o jogo aceita como palpite só as palavras secretas
 python -m http.server
 ```
 
-e abra `http://localhost:8000`.
+e abra `http://localhost:8000`. O service worker só funciona assim, com um servidor: aberto direto do computador, o jogo roda normalmente, só não fica disponível sem internet.
 
 ## Estrutura do projeto
 
@@ -116,7 +125,9 @@ dados/palpites.txt    palavras aceitas como palpite
 ferramentas/          script que gera a lista de palpites
 testes/               testes das regras do jogo
 img/                  ícones e imagem de pré-visualização ao compartilhar o link
-manifest.webmanifest  nome e ícone para quem adiciona o jogo à tela inicial do celular
+fontes/               fontes Orbitron e Exo 2, com as licenças
+manifest.webmanifest  nome, ícones e telas do jogo instalado como app
+sw.js                 service worker: guarda os arquivos para o jogo abrir sem internet
 robots.txt            libera o site para os buscadores e aponta o sitemap
 sitemap.xml           lista das páginas para o Google
 docs/                 imagens deste README
@@ -141,7 +152,7 @@ node --test
 
 ## Tecnologias
 
-HTML, CSS e JavaScript puro, sem bibliotecas e sem etapa de build. O céu, as estrelas cadentes, a constelação e o buraco negro são desenhados com a API Canvas 2D; as animações curtas usam a Web Animations API; as estatísticas, o progresso do desafio diário e as estrelas do seu céu ficam no `localStorage`. Os testes usam o executor de testes que já vem no Node.js.
+HTML, CSS e JavaScript puro, sem bibliotecas e sem etapa de build. O céu, as estrelas cadentes, a constelação e o buraco negro são desenhados com a API Canvas 2D; as animações curtas usam a Web Animations API; as estatísticas, o progresso do desafio diário e as estrelas do seu céu ficam no `localStorage`. O jogo instalável usa um Web App Manifest e um service worker com a Cache API. Os testes usam o executor de testes que já vem no Node.js.
 
 ## Autor
 
