@@ -233,6 +233,61 @@ document.addEventListener("DOMContentLoaded", () => {
         abrirModal(modalComoJogar);
     }
 
+    // ---------------- INSTALAR O JOGO ---------------- //
+    // O Dialetra funciona como app: o service worker (sw.js) guarda os arquivos para ele abrir
+    // sem internet, e o navegador oferece instalar, com ícone na tela inicial.
+    // O "Sobre o jogo" ganha um botão de instalar quando o navegador permite. No iPhone não
+    // existe esse botão, então aparece o passo a passo do Safari.
+
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+        // Depois de carregar tudo, para não disputar a rede com o próprio jogo
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("sw.js").catch(() => {});
+        });
+    }
+
+    const blocoInstalar = document.getElementById("blocoInstalar");
+    const textoInstalar = document.getElementById("textoInstalar");
+    const btnInstalar = document.getElementById("btnInstalar");
+    const jaInstalado = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const noIphone = /iphone|ipad|ipod/i.test(navigator.userAgent)
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    let pedidoInstalacao = null;
+
+    if (noIphone && !jaInstalado) {
+        textoInstalar.textContent = "No iPhone, toque em Compartilhar e depois em “Adicionar à Tela de Início”. "
+            + "O Dialetra ganha um ícone, abre em tela cheia e funciona sem internet.";
+        btnInstalar.hidden = true;
+        blocoInstalar.hidden = false;
+    }
+
+    // Sem preventDefault: assim o Chrome do Android continua mostrando o próprio convite de instalar
+    window.addEventListener("beforeinstallprompt", evento => {
+        pedidoInstalacao = evento;
+        blocoInstalar.hidden = false;
+    });
+
+    btnInstalar.addEventListener("click", async () => {
+        if (!pedidoInstalacao) return;
+        const pedido = pedidoInstalacao;
+        pedidoInstalacao = null;
+        try {
+            await pedido.prompt();
+            // Instalou ou recusou: o convite só vale uma vez, então o botão some até a próxima visita
+            await pedido.userChoice;
+            blocoInstalar.hidden = true;
+        } catch (e) {
+            // O navegador já usou o convite (por exemplo, no aviso dele): sobra o menu
+            textoInstalar.textContent = "Para instalar, abra o menu do navegador e escolha “Instalar app”.";
+            btnInstalar.hidden = true;
+        }
+    });
+
+    window.addEventListener("appinstalled", () => {
+        pedidoInstalacao = null;
+        blocoInstalar.hidden = true;
+    });
+
     // ---------------- PROTEÇÃO DE DESEMPENHO ---------------- //
     // Se o aparelho não estiver dando conta dos efeitos (o jogo caindo para menos de 25 quadros
     // por segundo), eles são aliviados em silêncio, em dois níveis:

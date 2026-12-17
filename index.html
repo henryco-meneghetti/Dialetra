@@ -15,6 +15,10 @@
     <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
     <link rel="manifest" href="manifest.webmanifest">
 
+    <!-- Instalado na tela de início do iPhone: abre em tela cheia, com o céu por trás da barra de status -->
+    <meta name="apple-mobile-web-app-title" content="Dialetra">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
     <!-- Pré-visualização ao compartilhar o link (WhatsApp, Discord, LinkedIn, X) -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Dialetra">
@@ -77,10 +81,11 @@
         ]
     }
     </script>
+    <!-- As fontes que aparecem logo de cara: o título, o texto e as letras das teclas -->
+    <link rel="preload" href="fontes/orbitron-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fontes/exo-2-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fontes/orbitron-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -237,6 +242,12 @@
             <p>O Dialetra foi criado por <a href="https://www.linkedin.com/in/henryco-meneghetti-1659b035b/" target="_blank" rel="noopener">Henryco Meneghetti</a>.</p>
             <p>Inspirado no <a href="https://term.ooo/" target="_blank" rel="noopener">Termo</a> e no <a href="https://www.nytimes.com/games/wordle/index.html" target="_blank" rel="noopener">Wordle</a>.</p>
             <p>Código no <a href="https://github.com/henryco-meneghetti/Dialetra" target="_blank" rel="noopener">GitHub</a>.</p>
+
+            <!-- Aparece só quando o navegador permite instalar (ou no iPhone, com o passo a passo) -->
+            <div class="bloco-instalar" id="blocoInstalar" hidden>
+                <p id="textoInstalar">Instale o Dialetra: ele ganha um ícone na tela inicial, abre em tela cheia e funciona sem internet.</p>
+                <button id="btnInstalar" class="botao-principal pequeno">Instalar o jogo</button>
+            </div>
         </div>
     </div>
 
